@@ -1,0 +1,21 @@
+.Navigationbar{
+    display: flex;
+    justify-content: flex-start;
+}
+
+.nav-icons{
+    background-color: white;
+}
+
+.nav-icons :hover{
+    cursor: pointer;
+}
+
+.chatMenu{
+    transition: all 2s;
+    transition-delay: 500ms;
+}
+
+.chatMenu::after{
+    transition-timing-function: linear;
+}

@@ -1,0 +1,54 @@
+.fc th {
+    background-color: #4839f5;
+    color: black;
+  }
+  .fc-daygrid-day-frame{
+    cursor: pointer;
+
+  }
+
+  a.fc-daygrid-day-number{
+    color: black;
+    text-decoration: none;
+  }
+  a.fc-col-header-cell-cushion{
+    color: white;
+    text-decoration: none;
+  }
+  
+.fc .fc-button{
+  background-color: #4839f5;
+  border: none;
+}
+
+.fc-event .fc-event-main{
+  background-color: #4839f5;
+}
+
+.fc-event{
+  background-color: #4839f5;
+  display: flex;
+  justify-content: space-between;
+  padding: 0px 10px;
+}
+
+.modal {
+  z-index: 1041 !important;
+}
+
+.modal-backdrop {
+  z-index: 1040 !important;
+}
+
+.demo-app {
+  position: relative;
+  z-index: 1;
+}
+
+.fc-daygrid-event b{
+      color: white;
+}
+
+.fc-daygrid-event i{
+  color: white;
+}

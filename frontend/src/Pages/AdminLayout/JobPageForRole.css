@@ -1,0 +1,20 @@
+.tabswitch{
+    padding: 5px;
+    width: 30%;
+    border-top-left-radius: 5px;
+    text-align: center;
+    cursor: pointer;
+    transition: ease;
+
+}
+
+.active{
+    padding: 5px;
+    width: 30%;
+    border-top-left-radius: 5px;
+    text-align: center;
+    cursor: pointer;
+    background-color: #E9A630;
+    color: white;
+    transition: ease;
+}

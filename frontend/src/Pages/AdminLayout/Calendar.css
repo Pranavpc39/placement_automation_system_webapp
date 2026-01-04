@@ -1,0 +1,42 @@
+.admin-calendar .fc th {
+    background-color: #E9A630;
+    color: black;
+  }
+
+  .admin-calendar a.fc-daygrid-day-number{
+    color: black;
+    text-decoration: none;
+  }
+  .admin-calendar a.fc-col-header-cell-cushion{
+    color: white;
+    text-decoration: none;
+  }
+  
+  .admin-calendar .fc .fc-button{
+  background-color: #E9A630;
+  border: none;
+}
+
+.admin-calendar .fc-event .fc-event-main{
+  background-color: #E9A630;
+}
+
+.admin-calendar .fc-event{
+  background-color: #E9A630;
+  display: flex;
+  justify-content: space-between;
+  padding: 0px 10px;
+}
+
+.modal {
+  z-index: 1041 !important;
+}
+
+.modal-backdrop {
+  z-index: 1040 !important;
+}
+
+.demo-app {
+  position: relative;
+  z-index: 1;
+}
