@@ -121,6 +121,7 @@ const GuestInformation = () => {
     const fetchGuestsData = async () => {
       try {
         const studentId = searchParams.get("studentId");
+        if (!studentId) return;
         const config = {
           headers: {
             "Content-Type": "application/json",
@@ -130,7 +131,7 @@ const GuestInformation = () => {
         const { data } = await axios.get(`${getHostName()}/api/guests/${studentId}`, config);
         setGuestDetails(data);
       } catch (error) {
-        alert("Error: ", error.message);
+        console.error("Failed to load guest details", error);
       }
     };
     fetchGuestsData();

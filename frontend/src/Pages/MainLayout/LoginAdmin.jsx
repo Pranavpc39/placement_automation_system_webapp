@@ -36,7 +36,9 @@ const LoginAdmin = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (user) {
+    // Only an admin session may go to /admin; anyone else signed in would be
+    // bounced straight back here by the admin guard, looping forever
+    if (user && user.userType === "ADMIN") {
       navigate("/admin");
     }
   }, [user, error]);

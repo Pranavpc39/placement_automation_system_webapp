@@ -34,7 +34,7 @@ export default function StudentPersonalDetails() {
     panNumber: "",
   });
 
-  const {studentPersonalDetails , setStudentPersonalDetails} = useState({
+  const [studentPersonalDetails, setStudentPersonalDetails] = useState({
     dateOfBirth: {
       dd: 0,
       mm: 0,
@@ -53,11 +53,12 @@ export default function StudentPersonalDetails() {
 
   useEffect(() => {
     // set loading to true before fetching the data
-    setIsLoading(true);
-
-    // set the student data and loading to false after fetching the data
+    // The student record arrives asynchronously after a page refresh, so wait for it
+    if (!studentData) {
+      setIsLoading(true);
+      return;
+    }
     setData(studentData);
-    console.log(data);
     setIsLoading(false);
   }, [studentData]);
 
@@ -110,7 +111,7 @@ export default function StudentPersonalDetails() {
                   type="text"
                   placeholder="First Name"
                   readOnly
-                  value={data.name.firstName}
+                  value={data.name?.firstName}
                 />
               </Form.Group>
               <Form.Group
@@ -126,7 +127,7 @@ export default function StudentPersonalDetails() {
                   type="text"
                   placeholder="Middle Name"
                   readOnly
-                  value={data.name.middleName}
+                  value={data.name?.middleName}
                 />
               </Form.Group>
               <Form.Group
@@ -142,7 +143,7 @@ export default function StudentPersonalDetails() {
                   type="text"
                   placeholder="Last Name"
                   readOnly
-                  value={data.name.lastName}
+                  value={data.name?.lastName}
                 />
               </Form.Group>
             </div>
@@ -354,7 +355,7 @@ export default function StudentPersonalDetails() {
                   name="branch"
                   readOnly
                   disabled
-                  value={data.academicDetails[0].branch}
+                  value={data.academicDetails?.[0]?.branch ?? ""}
                 >
                   <option> -- Select Branch -- </option>
                   <option value="COMP">COMP</option>

@@ -1,18 +1,45 @@
 import React, { useEffect } from "react";
-import { Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../../Components/Sidebar";
 import Naviagationbar from "../../Components/Naviagationbar";
-import { useDispatch } from "react-redux";
+import Loader from "../../Components/Loader";
+import ErrorBoundary from "../../Components/ErrorBoundary";
+import { useDispatch, useSelector } from "react-redux";
 import { loginStudentsAction } from "../../store/userLoginSlice";
+import USER_TYPES from "../../constants/userTypes";
+import STATUSES from "../../constants/statuses";
+
+const getStoredLogin = () => {
+  try {
+    return JSON.parse(localStorage.getItem("userLogin"));
+  } catch (error) {
+    return null;
+  }
+};
 
 const StudentController = () => {
   const dispatch = useDispatch();
+  const location = useLocation();
+  const { user, status } = useSelector((state) => state.userLogin);
+  const storedLogin = getStoredLogin();
+  const hasStudent = Boolean(user && user.student);
 
-  // Replinishing redux store when user refreshed
+  // Replenishing redux store when user refreshed
   useEffect(() => {
-    const studentToken = JSON.parse(localStorage.getItem('userLogin')).token
-    dispatch(loginStudentsAction({token: studentToken}))
-  }, [])
+    if (!hasStudent && storedLogin && storedLogin.userType === USER_TYPES.STUDENT) {
+      dispatch(loginStudentsAction({ token: storedLogin.token }));
+    }
+  }, []);
+
+  // Not logged in as a student, or the saved session was rejected
+  if (!storedLogin || storedLogin.userType !== USER_TYPES.STUDENT || (!hasStudent && status === STATUSES.ERROR)) {
+    return <Navigate to="/student-login" replace />;
+  }
+
+  // Child pages read the student record from the store, so wait for it
+  if (!hasStudent) {
+    return <Loader />;
+  }
 
   return (
     <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -24,7 +51,9 @@ const StudentController = () => {
           <Naviagationbar />
         </div>
         <div style={{ marginLeft: "50px" }}>
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </div>
     </div>

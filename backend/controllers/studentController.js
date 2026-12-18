@@ -15,8 +15,18 @@ import Job from "../models/jobModel.js";
 const loginStudent = asyncHandler(async (req, res) => {
   const { email, password, token } = req.body;
   if(token) {
-    const studentId = await Student.matchToken(token);
+    let studentId;
+    try {
+      studentId = await Student.matchToken(token);
+    } catch (error) {
+      res.status(401);
+      throw new Error("Invalid or expired token");
+    }
     const student = await Student.findById(studentId);
+    if (!student) {
+      res.status(401);
+      throw new Error("Student not found for this token");
+    }
     await Student.populate(student, { path: "academicDetails" });
     await Student.populate(student, { path: "jobApplications" });
     if (student.jobApplications) {

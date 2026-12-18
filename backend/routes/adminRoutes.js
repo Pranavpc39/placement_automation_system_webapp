@@ -10,7 +10,7 @@ import { protect } from "../middleware/authAdminMiddleware.js";
 const router = express.Router();
 
 router.post("/login", loginAdmin);
-router.get("/guestsDetails", getGuestsDetails);
+router.get("/guestsDetails", protect, getGuestsDetails);
 router
   .route("/guestsDetails/:id")
   .get(protect, getIndividualGuestDetails)
