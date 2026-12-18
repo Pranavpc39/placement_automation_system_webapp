@@ -6,7 +6,11 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  // Malformed ids (e.g. "/api/guests/null") are client errors, not server crashes
+  if (err.name === "CastError") {
+    statusCode = 400;
+  }
   return res.status(statusCode).json({
     message: err.message,
     stack: process.env.NODE_ENV === "production" ? null : err.stack,

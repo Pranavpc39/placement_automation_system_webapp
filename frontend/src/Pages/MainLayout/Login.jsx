@@ -6,11 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 // Redux
 import { useDispatch, useSelector } from "react-redux";
-import {
-  loginGuestsAction,
-  loginStudentsAction,
-  loginAdminAction,
-} from "../../store/userLoginSlice";
+import { loginAnyAction } from "../../store/userLoginSlice";
 import Message from "../../Components/Message";
 
 const Login = () => {
@@ -44,14 +40,11 @@ const Login = () => {
       email: credentials.email,
       password: credentials.password,
     };
-    dispatch(loginStudentsAction(userDetails));
-    dispatch(loginGuestsAction(userDetails));
-    dispatch(loginAdminAction(userDetails));
-    setTimeout(() => {
+    dispatch(loginAnyAction(userDetails)).finally(() => {
       setStudentLoginRequestSent(true);
       setGuestLoginRequestSent(true);
       setAdminLoginRequestSent(true);
-    }, 2000);
+    });
   };
 
   useEffect(() => {

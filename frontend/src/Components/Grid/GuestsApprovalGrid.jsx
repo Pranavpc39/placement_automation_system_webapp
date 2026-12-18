@@ -32,7 +32,8 @@ const GuestsApprovalGrid = () => {
       field: "name",
       cellRenderer: NameCellRenderer,
       valueGetter: (params) => {
-        return `${params.data.name.firstName} ${params.data.name.lastName}`;
+        const name = params.data.name || {};
+        return `${name.firstName || ""} ${name.lastName || ""}`.trim() || "(profile not filled)";
       },
     },
     {
