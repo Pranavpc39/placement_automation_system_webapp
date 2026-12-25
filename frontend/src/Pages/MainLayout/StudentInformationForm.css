@@ -1,0 +1,126 @@
+.info-page {
+  min-height: calc(100vh - 68px);
+  background: var(--adm-ground);
+}
+.info-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+}
+.info-page h1 {
+  margin: 0 0 8px;
+  font-size: 30px;
+  font-weight: 700;
+}
+.info-intro,
+.info-hint {
+  margin: 0 0 24px;
+  color: var(--adm-muted);
+}
+.info-hint {
+  margin-bottom: 16px;
+}
+.info-page .form-card h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.info-page .form-card h3:not(:first-of-type) {
+  margin-top: 24px;
+}
+.info-page .form-field > input[readonly] {
+  background: var(--adm-ground);
+  color: var(--adm-muted);
+}
+.info-same {
+  margin-top: 18px;
+}
+.info-after {
+  margin-bottom: 20px;
+}
+.info-group {
+  margin: 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--adm-line);
+}
+.info-group + .info-group {
+  margin-top: 20px;
+}
+.info-group > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.info-group > legend + * {
+  clear: both;
+}
+.info-six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.info-six .is-wide {
+  grid-column: span 6;
+}
+.info-feedback {
+  margin-bottom: 20px;
+}
+.info-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+.info-submit .form-alert {
+  flex: 1 1 240px;
+  margin: 0;
+}
+.info-submit .btn-main {
+  min-height: 46px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+.info-sent {
+  max-width: 640px;
+  margin: 24px auto;
+}
+.info-sent h1 {
+  font-size: 26px;
+}
+.info-sent p {
+  color: var(--adm-muted);
+}
+.info-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+@media (max-width: 860px) {
+  .info-page .form-grid.is-thirds,
+  .info-six {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .info-six .is-wide {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 520px) {
+  .info-wrap {
+    padding: 24px 16px 48px;
+  }
+  .info-page .form-grid.is-thirds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .info-submit .btn-main {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* The admin's edit page reuses these styles inside the admin layout */
+.info-edit .info-submit {
+  margin-top: 8px;
+}

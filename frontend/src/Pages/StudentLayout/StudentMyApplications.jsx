@@ -1,225 +1,176 @@
-import { useRef, useState, useEffect, useMemo, useCallback } from "react";
-
-import axios from "axios";
-import ArrowLeft from "@mui/icons-material/ArrowCircleLeft";
-import ArrowRight from "@mui/icons-material/ArrowCircleRight";
-import { IconButton } from "@mui/material";
-
-// Ag-grid imports
-import { AgGridReact } from "ag-grid-react";
-import "ag-grid-community/styles/ag-grid.css";
-import "ag-grid-community/styles/ag-theme-alpine.css";
-import "ag-grid-enterprise";
-
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { modalCellRenderer } from "../../Components/Grid/cellRenderers";
-import getHostName from "../../config/getHostName";
+import moment from "moment";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import useApi from "../../utils/useApi";
+import getCompanyLogo from "../../utils/companyLogos";
+import { formatDate } from "../../utils/student";
+import { offerLabel } from "../AdminLayout/jobForm";
+import JobDialog from "../../Components/JobDialog";
+import "../../Components/Grid/AdminTable.css";
+import "../AdminLayout/AdminForms.css";
+import "../AdminLayout/Jobs.css";
+import "./Companies.css";
+
+const isUpcoming = ({ job }) => job.testDay && moment(job.testDay).isSameOrAfter(moment(), "day");
+const FILTERS = [
+  { key: "all", label: "All", test: () => true },
+  { key: "upcoming", label: "Upcoming visits", test: isUpcoming },
+  { key: "past", label: "Past visits", test: (entry) => !isUpcoming(entry) },
+];
+
+// The server keeps the placed student's company name and role, not the job id
+const isPlacedHere = (student, job) =>
+  student.isPlaced &&
+  student.jobRole === job.jobRole &&
+  (!student.companyPlaced || student.companyPlaced === job.company?.name);
 
 export default function StudentMyApplications() {
-  const [gridApi, setGridApi] = useState();
-  const [rowData, setRowData] = useState([]);
-  const [sideBarVisible, setSideBarVisible] = useState(false);
+  const studentId = useSelector((state) => state.userLogin.user.student._id);
+  const api = useApi();
+  const [student, setStudent] = useState(null);
+  const [entries, setEntries] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [filterKey, setFilterKey] = useState("all");
+  const [openId, setOpenId] = useState(null);
 
-  const userLogin = useSelector((state) => state.userLogin);
-  const { student: studentData } = userLogin.user;
-  const { token: studentToken } = userLogin.user;
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      // The student record has the applications; the job list has the full jobs
+      const [record, jobs] = await Promise.all([
+        api.get(`/api/students/${studentId}`),
+        api.get("/api/jobs"),
+      ]);
+      const byId = Object.fromEntries(jobs.data.map((job) => [job._id, job]));
+      setStudent(record.data);
+      setEntries(
+        (record.data.jobApplications || [])
+          .filter(({ job }) => job && byId[job._id])
+          .map(({ _id, job, createdAt }) => ({ id: _id, appliedOn: createdAt, job: byId[job._id] }))
+          .sort((a, b) => new Date(b.job.testDay) - new Date(a.job.testDay))
+      );
+    } catch (err) {
+      setFailed(true);
+    }
+  }, [api, studentId]);
 
-  const columns = [
-    {
-      headerName: "Company Name",
-      field: "job.company.name",
-      filter: "agTextColumnFilter",
-    },
-    {
-      headerName: "Company Email",
-      field: "job.company.email",
-      filter: "agTextColumnFilter",
-      minWidth: 175,
-    },
+  useEffect(() => {
+    load();
+  }, [load]);
 
-    {
-      headerName: "Job Role",
-      field: "job.jobRole",
-      filter: "agTextColumnFilter",
-    },
-
-    {
-      headerName: "Compensation",
-      field: "job.compensation",
-      filter: "agNumberColumnFilter",
-    },
-    {
-      headerName: "Feedback",
-      field: "job.company.feedback",
-      cellRenderer: modalCellRenderer
-    },
-  ];
-
-  const defColumnDefs = useMemo(
-    () => ({ flex: 1, sortable: true, filter: true, suppressMenu: true }),
-    []
+  const visible = useMemo(
+    () => (entries || []).filter(FILTERS.find(({ key }) => key === filterKey).test),
+    [entries, filterKey]
   );
-
-  const sideBar = useMemo(() => {
-    return {
-      toolPanels: [
-        {
-          id: "columns",
-          labelDefault: "Columns",
-          labelKey: "columns",
-          iconKey: "columns",
-          toolPanel: "agColumnsToolPanel",
-          toolPanelParams: {
-            suppressPivotMode: true,
-            suppressRowGroups: true,
-            suppressValues: true,
-            suppressColumnFilter: false,
-            suppressColumnSelectAll: false,
-          },
-        },
-        {
-          id: "filters",
-          labelDefault: "Filters",
-          labelKey: "filters",
-          iconKey: "filter",
-          toolPanel: "agFiltersToolPanel",
-          toolPanelParams: {
-            suppressFilterSearch: true,
-            suppressExpandAll: true,
-          },
-        },
-        {
-          id: "QuickSearch",
-          labelDefault: "Quick Search",
-          labelKey: "QuickSearch",
-          iconKey: "menu",
-          toolPanel: () => (
-            <div>
-              <h4>Global Search</h4>
-              <input
-                placeholder="Search..."
-                type="search"
-                style={{
-                  width: 190,
-                  height: 35,
-                  outline: "none",
-                  border: "none",
-                  borderBottom: `1px #181616 solid`,
-                  padding: `0 5px`,
-                }}
-                onChange={applyQuickFilter}
-              />
-            </div>
-          ),
-        },
-      ],
-      hiddenByDefault: true,
-      defaultToolPanel: "Filters",
-    };
-  }, []);
-
-  useEffect(() => {
-    if (gridApi) {
-      gridApi.setSideBarVisible(sideBarVisible);
-      gridApi.openToolPanel("filters");
-    }
-  }, [sideBarVisible]);
-
-  useEffect(() => {
-    const getMyApplications = async () => {
-      try {
-        const config = {
-          headers: {
-            "Content-type": "application/json",
-            Authorization: `Bearer ${studentToken}`,
-          },
-        };
-
-        const { data } = await axios.get(
-          `${getHostName()}/api/students/${studentData.id}/jobApplications`,
-          config
-        );
-        console.log("data jobApps", data.jobApplications);
-        setRowData(data.jobApplications);
-        return true;
-      } catch (error) {
-        console.log(error);
-        // alert("Error in Student applications why oo why", error.message);
-      }
-    };
-    if (studentToken && studentData) {
-      getMyApplications();
-    }
-  }, [studentToken, studentData]);
-
-  const onGridReady = useCallback((params) => {
-    setGridApi(params.api);
-  }, []);
-
-  const applyQuickFilter = (e) => {
-    const searchText = e.target.value;
-    gridApi.api.setQuickFilter(searchText);
-  };
+  const opened = entries?.find(({ job }) => job._id === openId);
 
   return (
-    <div style={{ marginTop: "50px" }}>
-      <h2>My Job Applications</h2>
-      <div
-        style={{
-          height: "500px",
-          width: "92%",
-          padding: "20px",
-          display: "flex",
-          justifyContent: "flex-start",
-          marginTop: "30px",
-        }}
-      >
-        <div
-          className="ag-theme-alpine"
-          style={{ height: "100%", width: "100%" }}
-        >
-          <AgGridReact
-            rowData={rowData}
-            columnDefs={columns}
-            defaultColDef={defColumnDefs}
-            onGridReady={onGridReady}
-            sideBar={sideBar}
-          />
-        </div>
-        <div
-          style={{
-            backgroundColor: "white",
-            borderWidth: "1px 1px 1px 0px",
-            borderColor: "rgb(194, 194, 194)",
-            borderStyle: "solid",
-          }}
-        >
-          {!sideBarVisible ? (
-            <IconButton
-              onClick={() => {
-                setSideBarVisible((prev) => !prev);
-              }}
-            >
-              <ArrowLeft style={{ color: "#E9A630" }} />
-            </IconButton>
-          ) : (
-            <IconButton
-              onClick={() => {
-                setSideBarVisible((prev) => !prev);
-              }}
-            >
-              <ArrowRight style={{ color: "#E9A630" }} />
-            </IconButton>
-          )}
-          {/* <button
-            onClick={() => {
-              setSideBarVisible((prev) => !prev);
-            }}
-          >
-            Toggle Sidebar
-          </button> */}
-        </div>
+    <div className="form-page">
+      <div className="jobs-title">
+        <h1>My Applications</h1>
+        {entries?.length > 0 && (
+          <Link className="btn-main" to="/student/companies">
+            Find jobs
+          </Link>
+        )}
       </div>
+
+      {failed && (
+        <p className="form-alert" role="alert">
+          Could not load your applications.{" "}
+          <button type="button" onClick={load}>
+            Try again
+          </button>
+        </p>
+      )}
+      {!entries && !failed && <p>Loading your applications…</p>}
+
+      {entries?.length === 0 && (
+        <div className="form-card applications-empty">
+          <h2>You have not applied for any jobs yet</h2>
+          <p>Jobs you apply for in the Company List show here, with their visit dates.</p>
+          <Link className="btn-main" to="/student/companies">
+            Open the Company List
+          </Link>
+        </div>
+      )}
+
+      {entries?.length > 0 && (
+        <div className="table-card">
+          <div className="table-toolbar">
+            <div className="table-filters" role="group" aria-label="Filter by visit date">
+              {FILTERS.map(({ key, label, test }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={filterKey === key}
+                  onClick={() => setFilterKey(key)}
+                >
+                  {label} <span>{entries.filter(test).length}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {visible.length > 0 ? (
+            <ul className="job-list">
+              {visible.map((entry) => {
+                const { id, job, appliedOn } = entry;
+                const placed = isPlacedHere(student, job);
+                return (
+                  <li key={id}>
+                    <button type="button" onClick={() => setOpenId(job._id)}>
+                      <img src={getCompanyLogo(job.company)} alt="" />
+                      <span className="job-name">
+                        <strong>{job.jobRole}</strong>
+                        {job.company?.name}
+                      </span>
+                      <span className="job-pay">
+                        <strong>{job.compensation} LPA</strong>
+                        {offerLabel(job.offerType)}
+                      </span>
+                      <span>Applied on {formatDate(appliedOn)}</span>
+                      <span className="job-date">
+                        <strong>{job.testDay ? moment(job.testDay).format("D MMM YYYY") : "No date"}</strong>
+                        <span
+                          className={`status-pill is-${
+                            placed ? "placed" : isUpcoming(entry) ? "pending" : "open"
+                          }`}
+                        >
+                          {placed ? "Placed" : isUpcoming(entry) ? "Upcoming" : "Visit done"}
+                        </span>
+                      </span>
+                      <ChevronRight aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="table-empty">
+              {filterKey === "upcoming"
+                ? "None of your companies is visiting soon."
+                : "No applications to show."}
+            </p>
+          )}
+        </div>
+      )}
+
+      {opened && (
+        <JobDialog
+          job={opened.job}
+          student={student}
+          applied
+          onApplied={() => {}}
+          onWithdrawn={() => {
+            setOpenId(null);
+            load();
+          }}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   );
 }

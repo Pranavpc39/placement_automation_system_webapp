@@ -1,13 +1,25 @@
-import React, { useEffect } from "react";
+import React, { Suspense, useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import DashboardIcon from "@mui/icons-material/DashboardOutlined";
+import CompaniesIcon from "@mui/icons-material/BusinessOutlined";
+import ApplicationsIcon from "@mui/icons-material/AssignmentOutlined";
+import ScheduleIcon from "@mui/icons-material/CalendarMonthOutlined";
+import StatsIcon from "@mui/icons-material/BarChartOutlined";
 import Sidebar from "../../Components/Sidebar";
-import Naviagationbar from "../../Components/Naviagationbar";
 import Loader from "../../Components/Loader";
 import ErrorBoundary from "../../Components/ErrorBoundary";
 import { useDispatch, useSelector } from "react-redux";
 import { loginStudentsAction } from "../../store/userLoginSlice";
 import USER_TYPES from "../../constants/userTypes";
 import STATUSES from "../../constants/statuses";
+
+const ITEMS = [
+  { to: "/student", label: "Dashboard", Icon: DashboardIcon },
+  { to: "/student/companies", label: "Company List", Icon: CompaniesIcon },
+  { to: "/student/myapplications", label: "My Applications", Icon: ApplicationsIcon },
+  { to: "/student/schedule", label: "Schedule", Icon: ScheduleIcon },
+  { to: "/student/statistics", label: "Placement Statistics", Icon: StatsIcon },
+];
 
 const getStoredLogin = () => {
   try {
@@ -42,20 +54,15 @@ const StudentController = () => {
   }
 
   return (
-    <div style={{ display: "flex", justifyContent: "space-between" }}>
-      <div>
-        <Sidebar />
-      </div>
-      <div style={{ width: "80%", display: "flex", flexDirection: "column" }}>
-        <div style={{ width: "100%" }}>
-          <Naviagationbar />
-        </div>
-        <div style={{ marginLeft: "50px" }}>
-          <ErrorBoundary resetKey={location.pathname}>
+    <div className="adm-shell theme-student">
+      <Sidebar items={ITEMS} label="Student" account={user.student.name.firstName} />
+      <main className="adm-main">
+        <ErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<p role="status">Loading…</p>}>
             <Outlet />
-          </ErrorBoundary>
-        </div>
-      </div>
+          </Suspense>
+        </ErrorBoundary>
+      </main>
     </div>
   );
 };

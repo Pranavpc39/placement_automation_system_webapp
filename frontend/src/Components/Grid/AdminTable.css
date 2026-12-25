@@ -1,0 +1,110 @@
+/* White card holding a toolbar (filters, search, buttons) and a list or ag-grid */
+.table-card {
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: var(--adm-surface);
+  overflow: hidden;
+}
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.table-filters {
+  display: flex;
+  gap: 4px;
+}
+.table-filters button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--adm-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.table-filters button:hover {
+  background: var(--adm-ground);
+}
+.table-filters button[aria-pressed="true"] {
+  background: var(--adm-brand);
+  color: var(--adm-on-brand);
+  font-weight: 600;
+}
+.table-filters span {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.table-toolbar input {
+  width: 280px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #bdb9b1;
+  border-radius: 8px;
+  background: var(--adm-surface);
+  color: inherit;
+  font-size: 14px;
+}
+.table-filters + input {
+  margin-left: auto;
+}
+.table-toolbar input::placeholder {
+  color: var(--adm-muted);
+}
+.table-grid.ag-theme-alpine {
+  --ag-font-family: inherit;
+  --ag-font-size: 14px;
+  --ag-foreground-color: var(--adm-ink);
+  --ag-header-foreground-color: var(--adm-muted);
+  --ag-header-background-color: var(--adm-ground);
+  --ag-odd-row-background-color: var(--adm-surface);
+  --ag-row-hover-color: #fdf8ed;
+  --ag-border-color: var(--adm-line);
+  --ag-row-border-color: #efede8;
+}
+.table-grid .ag-root-wrapper {
+  border-width: 1px 0 0;
+}
+.table-grid a {
+  color: var(--adm-brand-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.table-grid a:hover {
+  text-decoration: underline;
+}
+.table-empty {
+  margin: 0;
+  padding: 48px 16px;
+  border-top: 1px solid var(--adm-line);
+  color: var(--adm-muted);
+  text-align: center;
+}
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .table-toolbar input[type="search"] {
+    width: 100%;
+  }
+}
+
+/* A link-looking button inside a table cell */
+.table-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--adm-brand-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

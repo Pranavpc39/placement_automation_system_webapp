@@ -1,0 +1,198 @@
+.company-toolbar {
+  margin-bottom: 20px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: var(--adm-surface);
+}
+.company-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.company-grid button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: var(--adm-surface);
+  color: var(--adm-muted);
+  font-size: 14px;
+  text-align: left;
+}
+.company-grid button:hover {
+  border-color: var(--adm-brand);
+}
+.company-grid strong {
+  display: block;
+  font-weight: 600;
+  color: var(--adm-ink);
+}
+.company-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.company-head > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.company-head strong {
+  font-size: 16px;
+  line-height: 1.3;
+}
+.company-head img,
+.jobview-head img {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  padding: 8px;
+  border: 1px solid var(--adm-line);
+  border-radius: 10px;
+  background: #ffffff;
+  object-fit: contain;
+}
+.company-pay {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.company-pay strong {
+  font-size: 18px;
+}
+.company-grid .company-status {
+  margin-top: auto;
+  padding-top: 14px;
+  color: var(--adm-brand-ink);
+  font-weight: 600;
+}
+.company-grid .is-blocked {
+  color: var(--adm-muted);
+  font-weight: 400;
+}
+.company-grid .is-applied {
+  color: #1f7444;
+}
+.company-status svg {
+  font-size: 17px;
+  vertical-align: -3px;
+}
+.company-empty {
+  padding: 32px 16px;
+  color: var(--adm-muted);
+  text-align: center;
+}
+
+/* One job */
+.jobview-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.jobview-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.jobview-head p {
+  margin: 0;
+  color: var(--adm-muted);
+}
+.jobview-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 14px 20px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--adm-brand-tint);
+}
+.jobview-facts dt {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--adm-muted);
+}
+.jobview-facts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.adm-dialog h3 {
+  margin: 24px 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.jobview-rules {
+  width: 100%;
+  font-size: 15px;
+}
+.jobview-rules :is(th, td) {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--adm-line);
+  font-weight: 400;
+  vertical-align: top;
+}
+.jobview-rules thead th {
+  padding-top: 0;
+  font-size: 13px;
+  color: var(--adm-muted);
+}
+.jobview-rules tbody td:last-child {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.jobview-rules svg {
+  margin-right: 2px;
+  font-size: 18px;
+  color: #1f7444;
+  vertical-align: -3px;
+}
+.jobview-rules .is-failed td:last-child,
+.jobview-rules .is-failed svg {
+  color: #a32c21;
+}
+.jobview-text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.jobview-foot p {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--adm-muted);
+}
+.jobview-foot .form-alert {
+  color: #8c1d18;
+}
+.jobview-foot .jobview-applied {
+  color: #1f7444;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.jobview-foot .jobview-confirm {
+  color: #8c1d18;
+  font-weight: 600;
+}
+
+/* My Applications */
+.applications-empty {
+  max-width: 640px;
+}
+.applications-empty p {
+  color: var(--adm-muted);
+}
+.job-date .status-pill {
+  display: inline-block;
+  margin-top: 4px;
+}

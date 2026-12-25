@@ -1,0 +1,249 @@
+.schedule-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.schedule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Calendar */
+.schedule .fc {
+  --fc-border-color: var(--adm-line);
+  --fc-today-bg-color: var(--adm-brand-tint);
+  --fc-highlight-color: rgba(233, 166, 48, 0.28);
+  --fc-event-bg-color: var(--adm-brand);
+  --fc-event-border-color: var(--adm-brand);
+  --fc-event-text-color: var(--adm-on-brand);
+  --fc-now-indicator-color: #b3382c;
+  --fc-small-font-size: 13px;
+  font-size: 14px;
+}
+.schedule .fc .fc-toolbar {
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.schedule .fc .fc-toolbar-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+.schedule .fc .fc-button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #bdb9b1;
+  background: var(--adm-surface);
+  color: var(--adm-ink);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.schedule .fc .fc-button:hover {
+  background: var(--adm-brand-tint);
+}
+.schedule .fc .fc-button:focus-visible {
+  outline: 2px solid var(--adm-brand-ink);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+.schedule .fc .fc-button.fc-button-active {
+  border-color: var(--adm-brand);
+  background: var(--adm-brand);
+  color: var(--adm-on-brand);
+}
+.schedule .fc .fc-col-header-cell {
+  border-color: var(--adm-brand);
+  background: var(--adm-brand);
+}
+.schedule .fc a {
+  color: var(--adm-ink);
+  text-decoration: none;
+}
+.schedule .fc .fc-col-header-cell a {
+  color: var(--adm-on-brand);
+}
+.schedule .fc .fc-col-header-cell-cushion {
+  padding: 8px 4px;
+  font-weight: 600;
+}
+.schedule .fc .fc-daygrid-day-number {
+  padding: 8px 10px;
+}
+.schedule .fc .fc-day-today .fc-daygrid-day-number {
+  font-weight: 700;
+}
+/* Admins add an event by clicking a day */
+.schedule.can-add .fc .fc-daygrid-day,
+.schedule.can-add .fc .fc-timegrid-slot-lane {
+  cursor: pointer;
+}
+.schedule.can-add .fc .fc-daygrid-day:hover {
+  background: var(--adm-hover);
+}
+.schedule .fc .fc-event {
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.schedule .fc .fc-daygrid-dot-event {
+  background: var(--adm-brand);
+  color: var(--adm-on-brand);
+}
+.schedule .fc .fc-daygrid-event-dot {
+  display: none;
+}
+.schedule .fc .fc-event-title {
+  font-weight: 600;
+}
+.schedule .fc .fc-event.is-visit {
+  --fc-event-text-color: #ffffff;
+  border-color: var(--adm-dark);
+  background: var(--adm-dark);
+  color: #ffffff;
+}
+.schedule-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--adm-muted);
+}
+.schedule-key li::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--adm-brand);
+  vertical-align: -1px;
+}
+.schedule-key .is-visit::before {
+  background: var(--adm-dark);
+}
+
+/* Coming up */
+.schedule-next ul {
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+.schedule-next button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--adm-muted);
+  font-size: 14px;
+  text-align: left;
+}
+.schedule-next button:hover {
+  background: var(--adm-hover);
+}
+.date-tile {
+  flex-shrink: 0;
+  width: 50px;
+  padding: 6px 0;
+  border-radius: 8px;
+  background: var(--adm-brand);
+  color: var(--adm-on-brand);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+.date-tile strong {
+  display: block;
+  font-size: 19px;
+}
+.date-tile.is-visit {
+  background: var(--adm-dark);
+  color: #ffffff;
+}
+.next-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.next-text strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--adm-ink);
+}
+.schedule-empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--adm-muted);
+}
+ul + .schedule-empty {
+  margin-top: 12px;
+}
+
+/* Dialogs */
+.event-title {
+  overflow-wrap: anywhere;
+}
+.event-form .is-wide {
+  grid-column: 1 / -1;
+}
+.event-note {
+  margin: 18px 0 0;
+  font-size: 14px;
+  color: var(--adm-muted);
+}
+.event-note + .form-alert {
+  margin: 12px 0 0;
+}
+
+@media (max-width: 1200px) {
+  .schedule-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (max-width: 640px) {
+  .schedule-calendar {
+    padding: 14px 10px;
+  }
+  .schedule .fc .fc-toolbar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .schedule .fc .fc-toolbar-chunk:nth-child(2) {
+    order: -1;
+    width: 100%;
+  }
+  .schedule .fc .fc-button {
+    padding: 0 10px;
+  }
+  .schedule .fc .fc-event {
+    padding: 1px 3px;
+  }
+}
+
+/* In the edit form, Delete sits apart on the left */
+.event-footer.is-editing > .is-danger {
+  margin-right: auto;
+}
+.event-confirm {
+  margin-right: auto;
+  font-weight: 600;
+  color: #8c1d18;
+}
+.schedule.can-add .fc-event:not(.is-visit) {
+  cursor: grab;
+}
+.schedule-hint {
+  margin: 8px 0 0;
+  color: var(--adm-muted);
+  font-size: 14px;
+}

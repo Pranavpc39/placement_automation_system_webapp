@@ -1,240 +1,74 @@
-import { useRef, useState, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import useApi from "../../utils/useApi";
+import StudentsTable, { STUDENT_COLUMNS } from "../../Components/Grid/StudentsTable";
+import "./AdminForms.css";
+import "./Jobs.css";
 
-import axios from 'axios';
-import ArrowLeft from "@mui/icons-material/ArrowCircleLeft";
-import ArrowRight from "@mui/icons-material/ArrowCircleRight";
+const FILTERS = [
+  { key: "all", label: "All", test: () => true },
+  { key: "notPlaced", label: "Not placed", test: (student) => !student.isPlaced },
+  { key: "placed", label: "Placed", test: (student) => student.isPlaced },
+];
 
-// Ag-grid imports
-import { AgGridReact } from "ag-grid-react";
-import "ag-grid-community/styles/ag-grid.css";
-import "ag-grid-community/styles/ag-theme-alpine.css";
-import "ag-grid-enterprise";
+export default function StudentDetails() {
+  const api = useApi();
+  const [students, setStudents] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [filterKey, setFilterKey] = useState("all");
 
-import { useSelector } from 'react-redux';
-import Loader from '../../Components/Loader'
-
-import { IconButton } from "@mui/material";
-import getHostName from "../../config/getHostName";
-
-function StudentList() {
-  // const [students, setStudents] = useState([]);
-  const gridRef = useRef();
-
-  const [gridApi, setGridApi] = useState();
-  const [rowData, setRowData] = useState([]);
-  const [sideBarVisible, setSideBarVisible] = useState(false);
-
-  const userLogin = useSelector((state) => state.userLogin);
-  const { token: adminToken } = userLogin.user;
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const { data } = await api.get("/api/students");
+      setStudents(data);
+    } catch (err) {
+      setFailed(true);
+    }
+  }, [api]);
 
   useEffect(() => {
-    const config = {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-      },
-    };
+    load();
+  }, [load]);
 
-  
-    axios
-      .get(getHostName() + "/api/students", config)
-      .then((res) => {
-        console.log("fetch",res.data);
-        // setStudents(res.data)
-        setRowData(res.data)
-      })
-        
-      .catch((err) => {
-        if (err.response.status === 401) {
-          console.log("Unauthorized");
-        } else {
-          console.error(err);
-        }
-      });
-      
-      
-  }, []);
-
-  const columns = [
-    { headerName: "Email", field: "email" },
-    { headerName: "First Name", field: "name.firstName" },
-    { headerName: "Last Name", field: "name.lastName" },
-    {
-      headerName: "College Registration Number",
-      field: "collegeRegistrationNumber",
-    },
-    { headerName: "Mobile No.", field: "mobileNumber" },
-    {
-      headerName: "Resume",
-      field: "resume",
-      minWidth: 100,
-      cellRenderer: (params) => {
-        if (!params.value) return "-";
-
-        const value = params.value.split("\\").at(2);
-        return (
-          <a href={params.value} target="_blank">
-            Link
-          </a>
-        );
-      }
-    }
-  ];
-
-  const defColumnDefs = useMemo(
-    () => ({ flex: 1, filter: true, suppressMenu: true }),
-    []
+  const visible = useMemo(
+    () => (students || []).filter(FILTERS.find(({ key }) => key === filterKey).test),
+    [students, filterKey]
   );
 
-  const sideBar = useMemo(() => {
-    return {
-      toolPanels: [
-        {
-          id: "columns",
-          labelDefault: "Columns",
-          labelKey: "columns",
-          iconKey: "columns",
-          toolPanel: "agColumnsToolPanel",
-          toolPanelParams: {
-            suppressPivotMode: true,
-            suppressRowGroups: true,
-            suppressValues: true,
-            suppressColumnFilter: false,
-            suppressColumnSelectAll: false,
-          },
-        },
-        {
-          id: "filters",
-          labelDefault: "Filters",
-          labelKey: "filters",
-          iconKey: "filter",
-          toolPanel: "agFiltersToolPanel",
-          toolPanelParams: {
-            suppressFilterSearch: true,
-            suppressExpandAll: true,
-          },
-        },
-        {
-          id: "QuickSearch",
-          labelDefault: "Quick Search",
-          labelKey: "QuickSearch",
-          iconKey: "menu",
-          toolPanel: () => (
-            <div>
-              <h4>Global Search</h4>
-              <input
-                placeholder="Search..."
-                type="search"
-                style={{
-                  width: 190,
-                  height: 35,
-                  outline: "none",
-                  border: "none",
-                  borderBottom: `1px #181616 solid`,
-                  padding: `0 5px`,
-                }}
-                onChange={applyQuickFilter}
-              />
-            </div>
-          ),
-        },
-      ],
-      hiddenByDefault: true,
-      defaultToolPanel: "Filters",
-      // position: "right",
-    };
-  }, []);
-
-  useEffect(() => {
-    if (gridApi) {
-      gridApi.setSideBarVisible(sideBarVisible);
-      gridApi.openToolPanel("filters");
-    }
-  }, [sideBarVisible]);
-
-  const onGridReady = (params) => {
-    // const getGuestsData = async () => {
-    //   try {
-    //     setRowData(students)
-    //     console.log(rowData);
-    //   } catch (error) {
-    //     alert("Error in GuestsApprovalGrid", error.message);
-    //   }
-    // };
-
-    // console.log("in onGrid ready");
-    setGridApi(params.api);
-    // getGuestsData();
-  };
-
-  useEffect(() => {
-    if(gridApi) {
-      const filterModel = {
-        collegeRegistrationNumber: {
-          filterType: 'text',
-          type: "equals",
-          filter: "EFGH1234"
-        }
-      };
-      gridApi.setFilterModel(filterModel);
-      gridApi.onFilterChanged();
-    }
-  }, [gridApi])
-
-  const applyQuickFilter = (e) => {
-    const searchText = e.target.value;
-    gridApi.api.setQuickFilter(searchText);
-  };
-
-  const onFirstDataRendered = (params) => {
-    console.log("Filter model working");
-
-  }
-
   return (
-    <div>
-      <h1 style={{marginTop:'50px',marginLeft:'20px'}}>Student List</h1>
-      <div style={{ height: "500px", width: "92%", padding:'20px' ,display:'flex',justifyContent:'flex-start' }}>
-
-      <div className="ag-theme-alpine" style={{ height: "100%",width:'100%' }}>
-        <AgGridReact
-          rowData={rowData}
-          ref={gridRef}
-          columnDefs={columns}
-          defaultColDef={defColumnDefs}
-          onGridReady={onGridReady}
-          sideBar={sideBar}
-          onFirstDataRendered={onFirstDataRendered}
+    <div className="form-page">
+      <h1>Edit Student Details</h1>
+      {failed && (
+        <p className="form-alert" role="alert">
+          Could not load the students.{" "}
+          <button type="button" onClick={load}>
+            Try again
+          </button>
+        </p>
+      )}
+      {!students && !failed && <p>Loading students…</p>}
+      {students && (
+        <StudentsTable
+          students={visible}
+          columns={STUDENT_COLUMNS}
+          emptyText="No students to show."
+          fileName={`students_${filterKey}`}
+          filters={
+            <div className="table-filters" role="group" aria-label="Filter students by placement">
+              {FILTERS.map(({ key, label, test }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={filterKey === key}
+                  onClick={() => setFilterKey(key)}
+                >
+                  {label} <span>{students.filter(test).length}</span>
+                </button>
+              ))}
+            </div>
+          }
         />
-      </div>
-      <div style={{backgroundColor:'white',borderWidth:'1px 1px 1px 0px',borderColor:'rgb(194, 194, 194)',borderStyle:'solid'}}>
-      {
-        (!sideBarVisible)?
-        <IconButton
-        onClick={() => {
-          setSideBarVisible((prev) => !prev);
-        }}
-      >
-          <ArrowLeft style={{color:'#E9A630'}}/>
-      </IconButton>
-      :  <IconButton
-          onClick={() => {
-            setSideBarVisible((prev) => !prev);
-          }}
-        >
-        <ArrowRight style={{color:'#E9A630'}}/>
-      </IconButton>
-    }
-        {/* <button
-          onClick={() => {
-            setSideBarVisible((prev) => !prev);
-          }}
-        >
-          Toggle Sidebar
-        </button> */}
-      </div>
-    </div>
+      )}
     </div>
   );
 }
-
-export default StudentList;

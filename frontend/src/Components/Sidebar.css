@@ -1,34 +1,193 @@
-.navbar-container{
-    /* background-color: blueviolet; */
-    height: 100%;
-    width: 20%;
-    position: fixed;
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1), 0 2px 4px 0 rgba(0, 0, 0, 0.20);
-    z-index: 1;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+/* Dialogs render outside the shell, so they take these from .adm-dialog;
+   the public pages (home, login) take them from .pas-public */
+.adm-shell,
+.adm-dialog,
+.pas-public {
+  --adm-ink: #23222e;
+  --adm-muted: #66636f;
+  --adm-line: #e4e1dc;
+  --adm-surface: #ffffff;
+  --adm-ground: #f8f6f2;
+  --adm-brand: #e9a630;
+  --adm-on-brand: #23222e;
+  --adm-brand-hover: #d99519;
+  --adm-brand-tint: #fdf1d9;
+  --adm-hover: #fdf8ed;
+  --adm-brand-ink: #7a4f00;
+  /* dark navy from the admin login illustration */
+  --adm-dark: #2b2a3a;
+  --adm-dark-text: #c9c7d6;
+  --adm-dark-hover: #3b3a4d;
+  --adm-brand-on-dark: #e9a630;
+  --adm-sidebar: 248px;
+  color: var(--adm-ink);
+}
+/* Students get the blue of the student login */
+.theme-student {
+  --adm-line: #dfe1f0;
+  --adm-ground: #f4f6fe;
+  --adm-brand: #4839f5;
+  --adm-on-brand: #ffffff;
+  --adm-brand-hover: #3628d6;
+  --adm-brand-tint: #ebeafe;
+  --adm-hover: #f6f5ff;
+  --adm-brand-ink: #3a2cd8;
+  --adm-dark: #1f1c47;
+  --adm-dark-text: #cbcae8;
+  --adm-dark-hover: #34306b;
+  --adm-brand-on-dark: #aaa3ff;
+}
+.adm-shell {
+  min-height: 100vh;
+  background: var(--adm-ground);
+}
+
+.adm-main {
+  margin-left: var(--adm-sidebar);
+  padding: 32px 40px 48px;
+  min-width: 0;
+}
+
+.adm-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 10;
+  width: var(--adm-sidebar);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background: var(--adm-dark);
+}
+
+.adm-brand {
+  padding: 0 12px;
+  margin-bottom: 28px;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--adm-brand-on-dark);
+  text-decoration: none;
+}
+.adm-brand:hover {
+  color: var(--adm-brand-on-dark);
+}
+
+.adm-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.adm-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--adm-dark-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.adm-nav-item:hover {
+  background: var(--adm-dark-hover);
+  color: #ffffff;
+}
+.adm-nav-item.is-active {
+  background: var(--adm-brand);
+  color: var(--adm-on-brand);
+  font-weight: 600;
+}
+
+.adm-shell a:focus-visible,
+.adm-shell button:focus-visible,
+.adm-shell input:focus-visible,
+.adm-shell [role="button"]:focus-visible {
+  outline: 2px solid var(--adm-brand-ink);
+  outline-offset: 2px;
+}
+
+.adm-sidebar a:focus-visible,
+.adm-sidebar button:focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -2px;
+}
+
+.adm-account {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #46455a;
+}
+.adm-account > span {
+  display: block;
+  padding: 0 12px 8px;
+  font-size: 13px;
+  color: var(--adm-dark-text);
+}
+
+@media (max-width: 900px) {
+  .adm-sidebar {
+    position: static;
+    width: auto;
+    flex-direction: row;
     align-items: center;
-    background-color: rgb(217, 217, 217);
+    gap: 12px;
+    padding: 8px 16px;
+  }
+  .adm-brand {
+    margin: 0;
+    padding: 0;
+    font-size: 22px;
+  }
+  .adm-nav {
+    flex-direction: row;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .adm-nav .adm-nav-item {
+    width: auto;
+  }
+  .adm-account {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .adm-account > span {
+    display: none;
+  }
+  .adm-main {
+    margin-left: 0;
+    padding: 20px 16px 32px;
+  }
 }
 
-.menu--item{
-    font-size: 20px;
-    margin: 10px 0px;
-    width: 80%;
-    /* background-color: red; */
-    background-color: white;
-    color: gray;
-    border: none;
-    transition: all 600ms ease;
-    /* z-index: 1; */
-    /* background-color: rgb(74, 191, 191); */
+.status-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
 }
-
-.menu--item :hover{
-    background-color: #4839f5;
-    /* background-color: rgb(220, 220, 248); */
-    cursor: pointer;
+.status-pill.is-pending {
+  background: #fdf2dc;
+  color: #7a4f00;
 }
-
+.status-pill.is-reverted {
+  background: #fdecea;
+  color: #8c1d18;
+}
+.status-pill.is-placed {
+  background: #e6f3ea;
+  color: #1f7444;
+}
+.status-pill.is-open {
+  background: #ece9f1;
+  color: #45415c;
+}

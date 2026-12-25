@@ -82,9 +82,12 @@ export function registerGuestsAction(guestLoginData) {
       const guestData = { userType: USER_TYPES.GUEST, token: data.token };
       dispatch(registerGuestSuccess(guestData));
       localStorage.setItem("userLogin", JSON.stringify(guestData));
+      return {};
     } catch (err) {
-      console.log(err);
-      dispatch(registerGuestFail(err));
+      // Returned so the sign-up page can say what went wrong
+      const result = { status: err.response?.status, message: err.response?.data?.message };
+      dispatch(registerGuestFail(result.message || err.message));
+      return { error: result };
     }
   };
 }
