@@ -1,0 +1,410 @@
+.dash {
+  max-width: 1280px;
+}
+.dash h1 {
+  margin: 0 0 20px;
+  font-size: 28px;
+  font-weight: 700;
+}
+.dash h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.dash section {
+  margin-top: 40px;
+}
+
+/* Summary */
+.dash-summary {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  margin: 0;
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.dash-summary > div {
+  padding: 20px 24px;
+}
+.dash-summary > div + div {
+  border-left: 1px solid var(--adm-line);
+}
+.dash-summary dt {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--adm-muted);
+}
+.dash-summary dd {
+  margin: 4px 0 0;
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dash-summary .tone-lead {
+  background: var(--adm-brand);
+}
+.dash-summary .tone-lead dt {
+  color: var(--adm-ink);
+}
+.dash-summary .tone-open dd,
+.dash-summary .tone-progress dd,
+.dash-summary .tone-closed dd {
+  color: var(--tone);
+}
+
+/* Messages */
+.dash-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fdecea;
+  color: #8c1d18;
+}
+.dash-btn {
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+}
+.dash-placeholder {
+  padding: 48px 16px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: var(--adm-surface);
+  color: var(--adm-muted);
+  text-align: center;
+}
+
+/* Ticket board */
+.tone-open {
+  --tone: #b3382c;
+  --tone-tint: #fbebe8;
+}
+.tone-progress {
+  --tone: #2b5cb8;
+  --tone-tint: #e9effa;
+}
+.tone-closed {
+  --tone: #1f7444;
+  --tone-tint: #e6f3ea;
+}
+
+.dash section > h2:has(+ .board-help) {
+  margin-bottom: 4px;
+}
+.board-help {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  min-height: 32px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.board-help p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--adm-muted);
+}
+/* Sits on the heading line, so the board doesn't jump when it appears */
+.board-help .board-moved {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  gap: 12px;
+  color: var(--adm-ink);
+}
+.board-moved button {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--adm-brand-ink);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.board-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: var(--adm-surface);
+  overflow: hidden;
+}
+.board-column > header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--tone-tint);
+}
+.board-column h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--tone);
+}
+.board-column header p {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #55525e;
+}
+.board-count {
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tone);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.board-cards {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 460px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+/* While a ticket is being dragged, every column it can go to shows a target */
+.board-column.can-drop {
+  border: 1px dashed var(--tone);
+}
+.board-drop {
+  flex-shrink: 0;
+  padding: 18px 12px;
+  border: 2px dashed var(--tone);
+  border-radius: 8px;
+  color: var(--tone);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+.board-column.is-over {
+  background: var(--tone-tint);
+}
+.is-over .board-drop {
+  border-style: solid;
+  background: var(--adm-surface);
+}
+.board-empty {
+  margin: auto;
+  padding: 16px;
+  font-size: 14px;
+  color: var(--adm-muted);
+  text-align: center;
+}
+
+.query-card {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 12px 12px 10px 6px;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  background: var(--adm-surface);
+  box-shadow: 0 1px 2px rgba(43, 42, 58, 0.08);
+  cursor: grab;
+  transition: box-shadow 120ms, border-color 120ms;
+}
+.query-card:hover {
+  border-color: var(--adm-brand);
+  box-shadow: 0 4px 12px rgba(43, 42, 58, 0.14);
+}
+.query-card:active {
+  cursor: grabbing;
+}
+.query-card.is-dragged {
+  border-style: dashed;
+  box-shadow: none;
+  opacity: 0.45;
+}
+.query-grip {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #8d8996;
+}
+.query-card:hover .query-grip {
+  color: var(--adm-brand-ink);
+}
+.query-body {
+  flex: 1;
+  min-width: 0;
+}
+.query-title {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  /* Mouse events go to the card, because browsers may not start a drag from a
+     button. The button is still there for the keyboard. */
+  pointer-events: none;
+}
+.query-card p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 4px 0 8px;
+  overflow: hidden;
+  font-size: 14px;
+  color: #4d4a57;
+  overflow-wrap: anywhere;
+}
+.query-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.query-card time {
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--adm-muted);
+}
+.query-next {
+  min-height: 30px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--adm-line);
+  border-radius: 6px;
+  background: var(--adm-surface);
+  color: var(--adm-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.query-next:hover {
+  border-color: var(--adm-brand);
+  background: var(--adm-brand-tint);
+}
+
+/* Query dialog: rendered outside .adm-shell, so no shell variables here */
+.query-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.query-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e4e1dc;
+}
+.query-status legend {
+  float: left;
+  width: 100%;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.query-status label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.query-status input {
+  accent-color: #7a4f00;
+}
+
+@media (max-width: 900px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board-column {
+    min-height: 0;
+  }
+  .board-help .board-moved {
+    position: static;
+  }
+  .dash-summary {
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--adm-line);
+  }
+  .dash-summary > div:not(.tone-lead) {
+    background: var(--adm-surface);
+  }
+  .dash-summary > div + div {
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .query-card {
+    transition: none;
+  }
+}
+
+.query-asker {
+  margin: 0 0 8px;
+  color: var(--adm-muted);
+  font-size: 14px;
+}
+.query-reply-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--adm-line);
+}
+.query-reply-form label {
+  font-weight: 600;
+}
+.query-reply-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.query-reply-form textarea:focus-visible {
+  outline: 2px solid var(--adm-brand);
+  outline-offset: 1px;
+}
+.query-reply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--adm-muted);
+}
+.query-reply-actions .form-error {
+  margin: 0;
+}

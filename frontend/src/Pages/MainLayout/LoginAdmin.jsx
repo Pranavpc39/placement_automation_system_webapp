@@ -1,121 +1,93 @@
 import React, { useEffect, useState } from "react";
-import LoginImage from "../../assets/login-admin.svg";
-import Button from "react-bootstrap/Button";
-import Form from "react-bootstrap/Form";
 import { Link, useNavigate } from "react-router-dom";
-// Redux
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
+import LoginImage from "../../assets/login-admin.svg";
+import FormField from "../../Components/FormField";
 import { loginAdminAction } from "../../store/userLoginSlice";
-import Message from "../../Components/Message";
+import AuthLayout, { loginProblem } from "./AuthLayout";
 
-const LoginAdmin = () => {
-  const [credentials, setCredentials] = useState({
-    email: "",
-    password: "",
-  });
-
+export default function LoginAdmin() {
+  const [credentials, setCredentials] = useState({ email: "", password: "" });
+  const [errors, setErrors] = useState({});
+  const [problem, setProblem] = useState("");
+  const [sending, setSending] = useState(false);
+  const user = useSelector((state) => state.userLogin.user);
   const dispatch = useDispatch();
-  const { status, user, error } = useSelector((state) => state.userLogin);
-  const [userSubmitted, setUserSubmitted] = useState(false);
-
-  const handleChange = (event) => {
-    setCredentials((prevState) => ({
-      ...prevState,
-      [event.target.name]: event.target.value,
-    }));
-    setUserSubmitted(false);
-  };
-
-  const submitHandler = (event) => {
-    event.preventDefault();
-    console.log(credentials);
-    setUserSubmitted(true);
-    dispatch(loginAdminAction(credentials));
-  };
-
+  const store = useStore();
   const navigate = useNavigate();
 
+  // Only an admin session may go to /admin; anyone else signed in would be
+  // bounced straight back here by the admin guard, looping forever
   useEffect(() => {
-    if (user) {
-      navigate("/admin");
+    if (user?.token && user.userType === "ADMIN") navigate("/admin", { replace: true });
+  }, [user, navigate]);
+
+  const change = ({ target }) => {
+    setCredentials((prev) => ({ ...prev, [target.name]: target.value }));
+    setErrors((prev) => ({ ...prev, [target.name]: undefined }));
+    setProblem("");
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const found = {};
+    if (!credentials.email.trim()) found.email = "Enter your email address.";
+    if (!credentials.password) found.password = "Enter your password.";
+    setErrors(found);
+    const [first] = Object.keys(found);
+    if (first) {
+      document.getElementById(first)?.focus();
+      return;
     }
-  }, [user, error]);
+    setSending(true);
+    setProblem("");
+    await dispatch(loginAdminAction({ ...credentials, email: credentials.email.trim() }));
+    setSending(false);
+    // A failed login leaves an error in the store; a successful one moves on
+    const { user: signedIn, error } = store.getState().userLogin;
+    if (!signedIn && error) setProblem(loginProblem(String(error)));
+  };
+
   return (
-    <div>
-      {!user && userSubmitted && error && (
-        <Message variant="danger">Username and password dont match</Message>
-      )}
-      <div style={{ marginTop: "100px" }}>
-        <div
-          style={{
-            display: "flex",
-            padding: "10px",
-            marginTop: "50px",
-            justifyContent: "space-around",
-          }}
-        >
-          <div
-            style={{ padding: "20px" }}
-            className="shadow p-3 mb-5 bg-white rounded"
-          >
-            <Form style={{ padding: "20px" }}>
-              <Form.Group
-                style={{ width: "500px" }}
-                className="mb-3"
-                controlId="formBasicEmail"
-                onChange={handleChange}
-              >
-                <Form.Label>Email address</Form.Label>
-                <Form.Control
-                  name="email"
-                  type="email"
-                  placeholder="Enter email"
-                />
-              </Form.Group>
-
-              <Form.Group
-                className="mb-3"
-                controlId="formBasicPassword"
-                onChange={handleChange}
-              >
-                <Form.Label>Password</Form.Label>
-                <Form.Control
-                  name="password"
-                  type="password"
-                  placeholder="Enter password"
-                />
-              </Form.Group>
-              <b>
-                New user ?{" "}
-                <Link style={{ color: "#E9A630" }} to="/admin-signup">
-                  Signup
-                </Link>
-              </b>
-              <br />
-              <Button
-                style={{
-                  backgroundColor: "#E9A630",
-                  marginTop: "20px",
-                  border: "none",
-                }}
-                type="submit"
-                onClick={submitHandler}
-              >
-                Login
-              </Button>
-            </Form>
-          </div>
-          <div className="right-section">
-            <img
-              alt="Login"
-              src={LoginImage}
-              style={{ height: "400px", width: "500px" }}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthLayout
+      forAdmin
+      title="Admin login"
+      intro="For the placement office team."
+      image={LoginImage}
+    >
+      <form onSubmit={submit} noValidate>
+        <FormField name="email" label="Email address" error={errors.email}>
+          <input
+            type="email"
+            autoComplete="email"
+            value={credentials.email}
+            onChange={change}
+            autoFocus
+          />
+        </FormField>
+        <FormField name="password" label="Password" error={errors.password}>
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={credentials.password}
+            onChange={change}
+          />
+        </FormField>
+        {problem && (
+          <p className="form-alert" role="alert">
+            {problem}
+          </p>
+        )}
+        <button type="submit" className="btn-main" disabled={sending}>
+          {sending ? "Logging in…" : "Log in"}
+        </button>
+      </form>
+      <p className="auth-switch">
+        No admin account? <Link to="/admin-signup">How to get one</Link>
+      </p>
+      <p className="auth-other">
+        Student? <Link to="/student-login">Student login</Link>
+      </p>
+    </AuthLayout>
   );
-};
-
-export default LoginAdmin;
+}

@@ -1,4 +1,7 @@
 // AsyncHandler handles express async code without need to use the try catch method
+import { actingStudentId } from "../utils/access.js";
+import { isDreamJob } from "../utils/dreamJob.js";
+import PlacedStudent from "../models/placedStudentsModel.js";
 import asyncHandler from "express-async-handler";
 import Company from "../models/companyModel.js";
 import Job from "../models/jobModel.js";
@@ -13,7 +16,8 @@ import JobApplication from "../models/jobApplicationModel.js";
 @tested:    Working
 */
 const createJobApplication = asyncHandler(async (req, res) => {
-  const studentId = req.body.studentId;
+  // Students apply as themselves; an admin may apply on a student's behalf
+  const studentId = actingStudentId(req, req.body.studentId);
   const jobId = req.body.jobId;
   const studentAcademicDetails = await StudentAcademicDetails.findOne({
     owner: studentId,
@@ -30,7 +34,17 @@ const createJobApplication = asyncHandler(async (req, res) => {
     return res.sendStatus(200);
   }
 
-  let eligibile = !student.isPlacedDream && !(job.compensation < 2000000 && student.isPlaced)
+  // Applications close once the visit day is over
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (job.testDay && new Date(job.testDay) < today) {
+    res.status(400);
+    throw new Error("Applications for this job are closed");
+  }
+
+  // Salaries are saved in LPA. A placed student may still apply to a dream job
+  // (20 LPA or more); a student placed in a dream job may not apply again
+  let eligibile = !student.isPlacedDream && !(!isDreamJob(job) && student.isPlaced)
 
   if(!eligibile) {
     res.status(400);
@@ -156,6 +170,37 @@ const deleteJobApplication = asyncHandler(async (req, res) => {
   }
 });
 
+/*
+@desc:      A student withdraws their own application for a job
+@route:     DELETE /api/jobapplications/job/:jobId
+@access:    Student (an admin names the student with ?studentId=)
+*/
+const withdrawJobApplication = asyncHandler(async (req, res) => {
+  const studentId = actingStudentId(req, req.query.studentId);
+  const jobId = req.params.jobId;
+  const job = await Job.findById(jobId);
+  if (!studentId || !job) {
+    res.status(404);
+    throw new Error("Application not found");
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (job.testDay && new Date(job.testDay) < today) {
+    res.status(400);
+    throw new Error("The visit is over, so this application can't be withdrawn");
+  }
+  if (await PlacedStudent.findOne({ student: studentId, job: jobId })) {
+    res.status(400);
+    throw new Error("You are placed through this job, so the application can't be withdrawn");
+  }
+  const removed = await JobApplication.deleteMany({ student: studentId, job: jobId });
+  if (removed.deletedCount === 0) {
+    res.status(404);
+    throw new Error("Application not found");
+  }
+  return res.sendStatus(204);
+});
+
 // Incomplete 17-FEB 23:26
 const getAllApplicationsForStudent = async (studentId) => {
   try {
@@ -205,6 +250,7 @@ const getJobApplicationByQuery = asyncHandler(async (req, res) => {
   }
 });
 export {
+  withdrawJobApplication,
   createJobApplication,
   getJobApplicationsForAJobId,
   updateJobApplication,

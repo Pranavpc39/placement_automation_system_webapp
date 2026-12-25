@@ -2,7 +2,9 @@ import express from 'express';
 
 import {
     createEvent,
-    getEvent
+    getEvent,
+    updateEvent,
+    deleteEvent
 } from '../controllers/calendarController.js';
 
 import { protect as authAdmin } from "../middleware/authAdminMiddleware.js";
@@ -16,4 +18,5 @@ router
     .route("/")
     .get(authStudent,getEvent)
 
+router.route("/:id").patch(authAdmin, updateEvent).delete(authAdmin, deleteEvent);
 export default router;

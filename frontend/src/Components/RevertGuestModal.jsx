@@ -1,44 +1,46 @@
-import React, { useState } from "react";
+import React from "react";
 import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
 import Form from "react-bootstrap/Form";
 
-
-const RevertGuestModal = ({showModal, revertComments: comments, handleClose, handleSubmit, handleChange}) => {
-  return (
-    <>
-      <Button variant="primary" onClick={() => setShowModal(true)}>
-        Open Modal
+const RevertGuestModal = ({
+  showModal,
+  revertComments: comments,
+  handleClose,
+  handleSubmit,
+  handleChange,
+  submitting,
+}) => (
+  <Modal show={showModal} onHide={handleClose} centered>
+    <Modal.Header closeButton>
+      <Modal.Title>Send back for changes</Modal.Title>
+    </Modal.Header>
+    <Modal.Body>
+      <Form.Group controlId="comment">
+        <Form.Label>What should the guest change?</Form.Label>
+        <Form.Control
+          as="textarea"
+          rows={4}
+          name="comments"
+          value={comments}
+          onChange={handleChange}
+          autoFocus
+        />
+      </Form.Group>
+    </Modal.Body>
+    <Modal.Footer>
+      <Button variant="light" onClick={handleClose}>
+        Cancel
       </Button>
-
-      <Modal show={showModal} onHide={handleClose}>
-        <Modal.Header closeButton>
-          <Modal.Title>My Modal</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Form>
-            <Form.Group controlId="comment">
-              <Form.Label>Suggest changes to guest</Form.Label>
-              <Form.Control
-                type="text"
-                name="comments"
-                value={comments}
-                onChange={handleChange}
-              />
-            </Form.Group>
-          </Form>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={handleClose}>
-            Close
-          </Button>
-          <Button variant="primary" onClick={handleSubmit}>
-            Revert
-          </Button>
-        </Modal.Footer>
-      </Modal>
-    </>
-  );
-};
+      <Button
+        variant="danger"
+        onClick={handleSubmit}
+        disabled={submitting || !comments.trim()}
+      >
+        {submitting ? "Sending…" : "Send back"}
+      </Button>
+    </Modal.Footer>
+  </Modal>
+);
 
 export default RevertGuestModal;

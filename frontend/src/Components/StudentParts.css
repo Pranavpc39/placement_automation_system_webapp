@@ -1,0 +1,330 @@
+/* Profile header with the numbers that decide eligibility */
+.record-top {
+  margin-bottom: 20px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: var(--adm-surface);
+  overflow: hidden;
+}
+.record-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  background: var(--adm-dark);
+  color: #ffffff;
+}
+.record-initials {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--adm-brand);
+  color: var(--adm-on-brand);
+  font-size: 28px;
+  font-weight: 700;
+}
+.record-initials {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+}
+.record-initials img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.record-photo {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.record-initials.is-button {
+  position: relative;
+  overflow: visible;
+  cursor: pointer;
+}
+.record-initials.is-button img {
+  border-radius: 50%;
+}
+.record-initials.is-button:focus-visible {
+  outline: 2px solid var(--adm-brand-on-dark);
+  outline-offset: 3px;
+}
+.record-photo-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--adm-dark);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--adm-dark);
+  font-size: 16px;
+}
+.record-photo-note {
+  max-width: 120px;
+  color: var(--adm-dark-text);
+  font-size: 12px;
+  text-align: center;
+}
+.record-name {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.form-page .record-name h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.record-name p {
+  margin: 2px 0 10px;
+  color: var(--adm-dark-text);
+}
+.record-head nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.record-head nav > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #6d6b80;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.record-head nav svg {
+  font-size: 19px;
+}
+.record-head nav button {
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.record-head nav a:hover {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+.record-head nav a:focus-visible {
+  outline: 2px solid var(--adm-brand-on-dark);
+  outline-offset: 2px;
+}
+.record-head nav > span {
+  padding: 0 4px;
+  border-color: transparent;
+  color: var(--adm-dark-text);
+  font-weight: 400;
+}
+.record-head nav .is-main,
+.record-head nav .is-main:hover {
+  border-color: var(--adm-brand);
+  background: var(--adm-brand);
+  color: var(--adm-on-brand);
+}
+
+/* 1px gaps over the line colour draw the dividers, however the cells wrap */
+.record-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0;
+  background: var(--adm-line);
+}
+.record-stats > div {
+  flex: 1 1 130px;
+  padding: 16px 20px;
+  background: var(--adm-surface);
+}
+.record-stats dt {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--adm-muted);
+}
+.record-stats dd {
+  margin: 2px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.record-stats dd span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--adm-muted);
+}
+.record-stats .is-lead {
+  background: var(--adm-brand-tint);
+}
+.record-stats .is-lead :is(dt, span) {
+  color: var(--adm-brand-ink);
+}
+.record-stats .is-warn :is(dt, dd) {
+  color: #a32c21;
+}
+
+/* Results on the left, reference details on the right */
+.record-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+}
+.record-facts {
+  margin: 0;
+}
+.record-facts > div + div {
+  margin-top: 12px;
+}
+.record-facts dt {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--adm-muted);
+}
+.record-facts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.record-facts dd span,
+.record-empty {
+  margin: 0;
+  font-weight: 400;
+  color: var(--adm-muted);
+}
+
+.record-table {
+  overflow-x: auto;
+}
+.record-table table {
+  width: 100%;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.record-table th,
+.record-table td {
+  padding: 12px 20px 12px 0;
+  border-bottom: 1px solid var(--adm-line);
+  text-align: left;
+  white-space: nowrap;
+}
+.record-table th {
+  padding-top: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--adm-muted);
+}
+.record-table td:first-child {
+  color: var(--adm-muted);
+}
+.record-table strong {
+  margin-right: 6px;
+  font-weight: 600;
+  color: var(--adm-ink);
+}
+.record-table tr:last-child td {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.cgpa {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.cgpa-track {
+  width: 84px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--adm-brand-tint);
+  overflow: hidden;
+}
+.cgpa-track span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--adm-brand);
+}
+.backlog-active {
+  color: #a32c21;
+  font-weight: 600;
+}
+
+.record-jobs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.record-jobs li + li {
+  margin-top: 10px;
+}
+.record-jobs li > * {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  color: var(--adm-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+.record-jobs a:hover {
+  border-color: var(--adm-brand);
+  background: var(--adm-hover);
+}
+.record-jobs img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.record-jobs span:first-of-type {
+  flex: 1 1 160px;
+}
+.record-jobs strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--adm-ink);
+}
+
+@media (max-width: 1100px) {
+  .record-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (max-width: 640px) {
+  .record-head {
+    gap: 16px;
+    padding: 20px 16px;
+  }
+  .record-initials {
+    width: 60px;
+    height: 60px;
+    font-size: 22px;
+  }
+}
+@media (max-width: 1300px) {
+  .record-stats > div {
+    flex-basis: 30%;
+  }
+}
+@media (max-width: 640px) {
+  .record-stats > div {
+    flex-basis: 40%;
+  }
+}

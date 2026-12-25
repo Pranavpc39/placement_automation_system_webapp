@@ -1,248 +1,133 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios'
-import { Button } from 'react-bootstrap';
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import moment from "moment";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import useApi from "../../utils/useApi";
+import getCompanyLogo from "../../utils/companyLogos";
+import { offerLabel } from "./jobForm";
+import "../../Components/Grid/AdminTable.css";
+import "./AdminForms.css";
+import "./Jobs.css";
 
-import Amazon from "../../assets/company_logo/amazon.svg";
-import BNY from "../../assets/company_logo/bny.svg";
-import Google from "../../assets/company_logo/google.svg";
-import Intuit from "../../assets/company_logo/intuit.svg";
-import Nvidia from "../../assets/company_logo/nvidia.svg";
-import Phonepe from "../../assets/company_logo/phonepe.svg";
-import UBS from "../../assets/company_logo/ubs.svg";
-import Microsoft from "../../assets/company_logo/microsoft.svg";
-import Adobe from "../../assets/company_logo/adobe.svg";
-import DefaultJobSvg from "../../assets/company_logo/job.svg";
-import Abott from "../../assets/company_logo/Abbott.svg";
-import Apple from "../../assets/company_logo/Apple.svg";
-import Facebook from "../../assets/company_logo/Facebook.svg";
-import Infosys from "../../assets/company_logo/Infosys.svg";
-import Intel from "../../assets/company_logo/Intel.svg";
-import Larsen from "../../assets/company_logo/Larsen & Toubro.svg";
-import Netflix from "../../assets/company_logo/Netflix.svg";
-import PaloAlto from "../../assets/company_logo/Palo Alto Networks.svg";
-import Philips from "../../assets/company_logo/Philips.svg";
-import Qualcomm from "../../assets/company_logo/Qualcomm.svg";
-import Tesla from "../../assets/company_logo/Tesla.svg";
-import Twitter from "../../assets/company_logo/Twitter.svg";
+const isUpcoming = (job) => moment(job.testDay).isSameOrAfter(moment(), "day");
+const FILTERS = [
+  { key: "all", label: "All", test: () => true },
+  { key: "upcoming", label: "Upcoming", test: isUpcoming },
+  { key: "past", label: "Past", test: (job) => !isUpcoming(job) },
+];
 
-import "../../Components/CompanyCard.css"
-import { useNavigate } from 'react-router-dom';
-import getHostName from '../../config/getHostName';
+const searchText = (job) =>
+  [job.company?.name, job.jobRole, offerLabel(job.offerType), ...(job.eligibility?.branchesAllowed || [])]
+    .join(" ")
+    .toLowerCase();
 
-const JobCard = (props) => {
-  const navigate = useNavigate()
-  return (
-    <div
-      className="company-card"
-      style={{
-        width: "25%",
-        marginBottom: "10px",
-        marginLeft: "10px",
-        marginTop: "10px",
-        marginRight: "30px",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <Button
-        className=" shadow"
-        onClick={() => {
-          console.log("Running naviagte");
-          navigate(`../jobapplications/${props.jobId}`)}}
-        style={{
-          width: "100%",
-          height: "3x00px",
-          backgroundColor: "white",
-          color: "black",
-        }}
-      >
-        <img
-          className="card-image"
-          style={{ width: "100%", height: "100%",borderColor:'black',borderWidth:'1px' }}
-          src={props.image}
-          alt="company"
-        ></img>
-      </Button>
-      <div style={{display:'flex',width:'100%',justifyContent:'space-between',flexDirection:'column',alignItems:'center'}}>
+export default function JobDetailsEdit() {
+  const api = useApi();
+  const [jobs, setJobs] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [filterKey, setFilterKey] = useState("all");
+  const [search, setSearch] = useState("");
 
-        <div
-          style={{
-            fontWeight: "bold",
-            textAlign: "start",
-            marginTop: "10px",
-            color: "black",
-            // width:'30%'
-          }}
-        >
-          {props.name}
-        </div>
-        <div
-        style={{
-          fontWeight: "bold",
-          textAlign: "start",
-          marginTop: "10px",
-          color: "black",
-          // width:'30%',
-          overflow:'hidden'
-        }}
-      >
-        {props.jobRole}
-      </div>
-      </div>
-    </div>
-  );
-};
-
-function JobDetailsEdit() {
-  const [jobs, setJobs] = useState([]);
-  const companyPhotos = [
-    {
-      name: "Amazon",
-      logo: Amazon,
-    },
-    {
-      name: "BNY Mellon",
-      logo: BNY,
-    },
-    {
-      name: "Google",
-      logo: Google,
-    },
-    {
-      name: "Intuit",
-      logo: Intuit,
-    },
-    {
-      name: "Nvidia",
-      logo: Nvidia,
-    },
-    {
-      name: "PhonePe",
-      logo: Phonepe,
-    },
-    {
-      name: "UBS",
-      logo: UBS,
-    },
-    {
-      name: "Microsoft",
-      logo: Microsoft,
-    },
-    {
-      name: "Adobe",
-      logo: Adobe,
-    },
-    {
-      name: "Abott",
-      logo: Abott,
-    },
-    {
-      name: "Apple",
-      logo: Apple,
-    },
-    {
-      name: "Facebook",
-      logo: Facebook,
-    },
-    {
-      name: "Infosys",
-      logo: Infosys,
-    },
-    {
-      name: "Intel",
-      logo: Intel,
-    },
-    {
-      name: "Larsen & Toubro",
-      logo: Larsen,
-    },
-    {
-      name: "Netflix",
-      logo: Netflix,
-    },
-    {
-      name: "Palo Alto Networks",
-      logo: PaloAlto,
-    },
-    {
-      name: "Philips",
-      logo: Philips,
-    },
-    {
-      name: "Qualcomm",
-      logo: Qualcomm,
-    },
-    {
-      name: "Tesla",
-      logo: Tesla,
-    },
-    {
-      name: "Twitter",
-      logo: Twitter,
-    },
-    {
-      name:'Default',
-      logo:DefaultJobSvg,
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const { data } = await api.get("/api/jobs");
+      setJobs(data.sort((a, b) => new Date(b.testDay) - new Date(a.testDay)));
+    } catch (err) {
+      setFailed(true);
     }
-  ];
-
-  const getImage = (companyName) => {
-    
-    const index = -1;
-    for(const company of companyPhotos){
-      if(company.name == companyName){
-        return company.logo;
-      }
-    }
-
-    return companyPhotos[21].logo;
-
-    // console.log("index",index);
-    
-
-    // if (index > 0) {return companyPhotos.at(index);
-    //   // console.log("index",index);
-
-    // console.log(companyPhotos.at(index));}
-    // else return DefaultJobSvg;
-  };
-
+  }, [api]);
 
   useEffect(() => {
-    const token = JSON.parse(localStorage.getItem("userLogin")).token;
-    const config = {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    };
-    axios
-      .get(getHostName() + "/api/jobs", config)
-      .then((res) => setJobs(res.data))
-      .catch((err) => {
-        if (err.response.status === 401) {
-          console.log("Unauthorized");
-        } else {
-          console.error(err);
-        }
-      });
-      console.log(jobs);
-  }, []);
+    load();
+  }, [load]);
+
+  const visible = useMemo(() => {
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    return (jobs || [])
+      .filter(FILTERS.find(({ key }) => key === filterKey).test)
+      .filter((job) => words.every((word) => searchText(job).includes(word)));
+  }, [jobs, filterKey, search]);
 
   return (
-    <div style={{marginTop:'30px',width:'100%'}}>
-      <h2>Job List</h2>
-      <div style={{width:'100%',display:'flex',flexWrap:'wrap'}}>
-        <div style={{display:'flex',marginRight:'20px',marginTop:'20px',flexWrap:'wrap'}} className="company-card-container">
-          {jobs.map((job) => (
-            <JobCard key={job._id} image={getImage(job.company.name)} name={job.company.name} jobRole={job.jobRole} jobId = {job._id}/>
-          ))}      
-        </div>
+    <div className="form-page">
+      <div className="jobs-title">
+        <h1>Edit Job Details</h1>
+        <Link className="btn-main" to="/admin/job-posting">
+          Post a job
+        </Link>
       </div>
-      
+
+      {failed && (
+        <p className="form-alert" role="alert">
+          Could not load the jobs.{" "}
+          <button type="button" onClick={load}>
+            Try again
+          </button>
+        </p>
+      )}
+      {!jobs && !failed && <p>Loading jobs…</p>}
+
+      {jobs && (
+        <div className="table-card">
+          <div className="table-toolbar">
+            <div className="table-filters" role="group" aria-label="Filter jobs by visit date">
+              {FILTERS.map(({ key, label, test }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={filterKey === key}
+                  onClick={() => setFilterKey(key)}
+                >
+                  {label} <span>{jobs.filter(test).length}</span>
+                </button>
+              ))}
+            </div>
+            <input
+              type="search"
+              value={search}
+              onChange={({ target }) => setSearch(target.value)}
+              placeholder="Search company, role, branch…"
+              aria-label="Search jobs"
+            />
+          </div>
+
+          {visible.length > 0 ? (
+            <ul className="job-list">
+              {visible.map((job) => (
+                <li key={job._id}>
+                  <Link to={`/admin/jobapplications/${job._id}`}>
+                    <img src={getCompanyLogo(job.company)} alt="" />
+                    <span className="job-name">
+                      <strong>{job.jobRole}</strong>
+                      {job.company?.name}
+                    </span>
+                    <span className="job-pay">
+                      <strong>{job.compensation} LPA</strong>
+                      {offerLabel(job.offerType) || "No offer type"}
+                    </span>
+                    <span className="job-branches">
+                      {(job.eligibility?.branchesAllowed || []).join(", ") || "No branches set"}
+                    </span>
+                    <span className="job-date">
+                      {job.testDay ? moment(job.testDay).format("D MMM YYYY") : "No date"}
+                    </span>
+                    <ChevronRight aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="table-empty">
+              {search
+                ? `No jobs match “${search}”.`
+                : filterKey === "upcoming"
+                ? "No company visits are coming up."
+                : "No jobs to show."}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
-
-export default JobDetailsEdit;

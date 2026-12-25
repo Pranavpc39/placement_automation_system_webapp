@@ -1,0 +1,142 @@
+.card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.form-card .card-title h2 {
+  margin: 0;
+}
+
+/* Resume */
+.resume-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 14px;
+}
+.resume-current svg {
+  color: var(--adm-brand-ink);
+}
+.resume-current .resume-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.resume-current a,
+.resume-current .resume-open {
+  color: var(--adm-brand-ink);
+  font-weight: 600;
+}
+.resume-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 16px;
+  border: 2px dashed #bdb9b1;
+  border-radius: 10px;
+  color: var(--adm-muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+.resume-drop:hover,
+.resume-drop.is-over {
+  border-color: var(--adm-brand);
+  background: var(--adm-hover);
+}
+.resume-drop:focus-within {
+  outline: 2px solid var(--adm-brand-ink);
+  outline-offset: 2px;
+}
+.resume-drop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.resume-drop svg {
+  flex-shrink: 0;
+  font-size: 38px;
+  color: var(--adm-brand-ink);
+}
+.resume-drop strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--adm-ink);
+}
+.resume-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--adm-brand-tint);
+}
+.resume-chosen > span {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.form-card > .form-alert:last-child,
+.resume-done {
+  margin: 14px 0 0;
+}
+.resume-done {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #e6f3ea;
+  color: #1f5c38;
+}
+
+/* Questions */
+.query-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.query-list li + li {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--adm-line);
+}
+.query-list li > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.query-list div strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.query-list .status-pill {
+  flex-shrink: 0;
+}
+.query-list p {
+  margin: 4px 0 6px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.query-list .query-reply {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--adm-brand-tint);
+}
+.query-reply strong {
+  display: block;
+  font-size: 13px;
+}
+.query-list small {
+  font-size: 13px;
+  color: var(--adm-muted);
+}

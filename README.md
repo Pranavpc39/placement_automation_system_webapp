@@ -71,6 +71,18 @@ The Placement Automation System is a full-stack web application designed to digi
 
 ---
 
+## 🧪 Running the tests
+
+The backend tests call the real API, so MongoDB must be running. From `backend/`:
+
+```bash
+npm test
+```
+
+The tests use their own database: the name in `MONGO_URI` with `_test` added (for example `pas_test`), or `MONGO_URI_TEST` if it is set. That database is emptied before and after the run, and the tests refuse any database without "test" in its name. `npm run test:coverage` also shows how much of the code the tests reach.
+
+To create the first admin on a new database: `npm run admin:create -- <email> <password> "<name>"`.
+
 ## 📸 Screenshots
 
 ### Landing Page

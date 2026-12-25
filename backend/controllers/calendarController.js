@@ -12,14 +12,46 @@ import moment from 'moment';
 //     }
 // )
 
-const createEvent = asyncHandler(async(req,res)=>{
-    console.log(req.body);
-    const event = await Event.create(req.body);
-
-    if(event){
-        return res.status(201).json(event._id);
+// An event is a title and a start and end, saved as text the calendar reads:
+// "YYYY-MM-DD" for all-day events (end is the day after the last day), or a
+// date and time for timed events
+const eventFields = (body, res) => {
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const start = typeof body.start === "string" ? body.start.trim() : "";
+    const end = typeof body.end === "string" ? body.end.trim() : "";
+    if (!title || !start || !end) {
+        res.status(400);
+        throw new Error("An event needs a title, a start and an end");
     }
+    if (Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end)) || Date.parse(end) < Date.parse(start)) {
+        res.status(400);
+        throw new Error("The event must end after it starts");
+    }
+    return { title, start, end };
+};
+
+const createEvent = asyncHandler(async(req,res)=>{
+    const event = await Event.create(eventFields(req.body, res));
+    return res.status(201).json(event._id);
 })
+
+const updateEvent = asyncHandler(async (req, res) => {
+    const event = await Event.findByIdAndUpdate(req.params.id, eventFields(req.body, res), { new: true });
+    if (!event) {
+        res.status(404);
+        throw new Error("Event not found");
+    }
+    return res.status(200).json(event);
+});
+
+const deleteEvent = asyncHandler(async (req, res) => {
+    const event = await Event.findByIdAndDelete(req.params.id);
+    if (!event) {
+        res.status(404);
+        throw new Error("Event not found");
+    }
+    return res.sendStatus(204);
+});
 
 const getEvent = asyncHandler(async(req,res)=>{
     let filter = {}
@@ -29,7 +61,6 @@ const getEvent = asyncHandler(async(req,res)=>{
     if(req.query.end){
         filter.end = {$lte : req.query.end}
     }
-    console.log(filter);
     const event = await Event.find(filter)
 
     if(event){
@@ -54,4 +85,4 @@ const getEvent = asyncHandler(async(req,res)=>{
 // );
 
 // module.exports = router;
-export {createEvent,getEvent};
+export { createEvent, getEvent, updateEvent, deleteEvent };

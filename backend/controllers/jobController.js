@@ -1,4 +1,5 @@
 // AsyncHandler handles express async code without need to use the try catch method
+import { isDreamJob } from "../utils/dreamJob.js";
 import asyncHandler from "express-async-handler";
 import Company from "../models/companyModel.js";
 import Job from "../models/jobModel.js";
@@ -119,7 +120,7 @@ const addPlacedStudents = asyncHandler(async (req, res) => {
   let placedStudentsIds = req.body.placedStudents;
 
   const job = await Job.findById(jobId);
-  Job.populate(job, { path: "company" });
+  await Job.populate(job, { path: "company" });
 
   if (!job) {
     throw new Error("No such job found");
@@ -133,13 +134,13 @@ const addPlacedStudents = asyncHandler(async (req, res) => {
 
     // Checking if the student exists
     if (!placedStudent) {
-      throw new Error(`Student does not exist ${placedStudent.email}`);
+      throw new Error(`Student does not exist ${placedStudentsId}`);
     }
 
     // Checking if the student is placed in dream OR if jobRole is not dream then whether he is placed
     if (
       placedStudent.isPlacedDream ||
-      (job.compensation < 2000000 && placedStudent.isPlaced)
+      (!isDreamJob(job) && placedStudent.isPlaced)
     ) {
       throw new Error(
         `Student already placed ${placedStudent.email} at ${placedStudent.companyPlaced}`
@@ -150,7 +151,7 @@ const addPlacedStudents = asyncHandler(async (req, res) => {
       jobRole: job.jobRole,
       companyPlaced: job.company.name,
     };
-    if (job.compensation > 2000000) {
+    if (isDreamJob(job)) {
       update.isPlacedDream = true;
     }
     update.isPlaced = true;
@@ -208,7 +209,7 @@ const deletePlacedStudents = asyncHandler(async (req, res) => {
   const jobId = req.params.id;
 
   const job = await Job.findById(jobId);
-  Job.populate(job, { path: "company" });
+  await Job.populate(job, { path: "company" });
 
   if (!job) {
     res.status(400);
@@ -224,12 +225,12 @@ const deletePlacedStudents = asyncHandler(async (req, res) => {
 
     // Checking if the student exists
     if (!placedStudent) {
-      throw new Error(`Student does not exist ${placedStudent.email}`);
+      throw new Error(`Student does not exist ${placedStudentsId}`);
     }
 
     await PlacedStudent.findOneAndDelete({student: placedStudentsId, job: jobId})
 
-    if (job.compensation > 2000000) {
+    if (isDreamJob(job)) {
       const prevPlacement = await PlacedStudent.find({
         student: placedStudentsId,
       });

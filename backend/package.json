@@ -5,11 +5,13 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --experimental-vm-modules --no-warnings=ExperimentalWarning node_modules/jest/bin/jest.js",
     "start": "node server",
     "server": "nodemon server",
     "data:import": "node seeder",
-    "execute:query": "node queryExecutor"
+    "execute:query": "node queryExecutor",
+    "admin:create": "node utils/createAdmin.js",
+    "test:coverage": "npm test -- --coverage"
   },
   "keywords": [],
   "author": "Atharva",

@@ -19,7 +19,12 @@ const companySchema = mongoose.Schema(
     feedback: {
       type: String,
     },
+    // Address of the uploaded logo, e.g. /api/companies/<id>/logo?v=..., or empty
     logo: {
+      type: String,
+    },
+    // The uploaded file's name in uploads/companyLogos
+    logoPath: {
       type: String,
     },
     // Possible locations for that job

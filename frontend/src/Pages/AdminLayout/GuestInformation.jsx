@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
 import Form from "react-bootstrap/Form";
 import Button from "react-bootstrap/Button";
+import Modal from "react-bootstrap/Modal";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Message from "../../Components/Message";
@@ -110,7 +111,10 @@ const GuestInformation = () => {
   });
 
   const [showModal, setShowModal] = useState(false);
-  const [revertComments, setRevertComments] = useState();
+  const [revertComments, setRevertComments] = useState("");
+  const [confirmApprove, setConfirmApprove] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState("");
 
   const userLogin = useSelector((state) => state.userLogin);
   const { token: adminToken } = userLogin.user;
@@ -121,6 +125,7 @@ const GuestInformation = () => {
     const fetchGuestsData = async () => {
       try {
         const studentId = searchParams.get("studentId");
+        if (!studentId) return;
         const config = {
           headers: {
             "Content-Type": "application/json",
@@ -130,7 +135,7 @@ const GuestInformation = () => {
         const { data } = await axios.get(`${getHostName()}/api/guests/${studentId}`, config);
         setGuestDetails(data);
       } catch (error) {
-        alert("Error: ", error.message);
+        console.error("Failed to load guest details", error);
       }
     };
     fetchGuestsData();
@@ -140,25 +145,25 @@ const GuestInformation = () => {
     setShowModal(false);
   };
 
-  const handleRevertSubmit = () => {
-    // Handle form submission logic here
-    // e.g. send form data to server, etc
-    setShowModal(false);
+  const authConfig = { headers: { Authorization: `Bearer ${adminToken}` } };
+  const showError = (err, fallback) =>
+    setActionError(err.response?.data?.message || fallback);
+
+  const handleRevertSubmit = async () => {
+    const studentId = searchParams.get("studentId");
+    setSubmitting(true);
+    setActionError("");
     try {
-      const studentId = searchParams.get("studentId");
-      const config = {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${adminToken}`,
-        },
-      };
-      const patchData = {
-        feedback: revertComments,
-      };
-      axios.patch(`${getHostName()}/api/admin/revertGuest/${studentId}`, patchData, config);
-      navigate(-1);
-    } catch (error) {
-      <Message variant={"error"}>error.message</Message>;
+      await axios.patch(
+        `${getHostName()}/api/admin/revertGuest/${studentId}`,
+        { feedback: revertComments.trim() },
+        authConfig
+      );
+      navigate("/admin");
+    } catch (err) {
+      setShowModal(false);
+      setSubmitting(false);
+      showError(err, "Could not send this profile back. Try again.");
     }
   };
 
@@ -166,20 +171,21 @@ const GuestInformation = () => {
     setRevertComments(e.target.value);
   };
 
-  const handleGuestApprove = (e) => {
+  const handleGuestApprove = async () => {
+    const studentId = searchParams.get("studentId");
+    setSubmitting(true);
+    setActionError("");
     try {
-      const studentId = searchParams.get("studentId");
-      console.log({ studentId, adminToken });
-      const config = {
-        headers: {
-          Authorization: `Bearer ${adminToken}`,
-        },
-      };
-      axios
-        .patch(`${getHostName()}/api/admin/approveguest/${studentId}`, {}, config)
-        .then(() => navigate(-1));
-    } catch (error) {
-      <Message variant={"error"}>error.message</Message>;
+      await axios.patch(
+        `${getHostName()}/api/admin/approveGuest/${studentId}`,
+        {},
+        authConfig
+      );
+      navigate("/admin");
+    } catch (err) {
+      setConfirmApprove(false);
+      setSubmitting(false);
+      showError(err, "Could not approve this guest. Try again.");
     }
   };
 
@@ -193,8 +199,26 @@ const GuestInformation = () => {
           handleChange={handleRevertCommentsChange}
           handleClose={handleModalClose}
           handleSubmit={handleRevertSubmit}
+          submitting={submitting}
         />
       )}
+      <Modal show={confirmApprove} onHide={() => setConfirmApprove(false)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title>Approve this guest?</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {guestDetails.name?.firstName} {guestDetails.name?.lastName} ({guestDetails.email})
+          will become a student and can apply for jobs. This can't be undone from here.
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="light" onClick={() => setConfirmApprove(false)}>
+            Cancel
+          </Button>
+          <Button variant="primary" disabled={submitting} onClick={handleGuestApprove}>
+            {submitting ? "Approving…" : "Approve"}
+          </Button>
+        </Modal.Footer>
+      </Modal>
       {/* // -------------------------------------------------- personal details -------------------------------------------------------------------------- */}
       <div
         style={{
@@ -703,7 +727,7 @@ const GuestInformation = () => {
                   type="text"
                   placeholder="Flat/ Plot no."
                   readOnly
-                  value={guestDetails.permanentAddress.flatNumber}
+                  value={(guestDetails.temporaryAddress || {}).flatNumber}
                 />
               </Form.Group>
               <Form.Group
@@ -719,7 +743,7 @@ const GuestInformation = () => {
                   type="text"
                   placeholder="Street / Colony"
                   readOnly
-                  value={guestDetails.permanentAddress.street}
+                  value={(guestDetails.temporaryAddress || {}).street}
                 />
               </Form.Group>
             </div>
@@ -737,7 +761,7 @@ const GuestInformation = () => {
                   type="text"
                   placeholder="Area"
                   readOnly
-                  value={guestDetails.permanentAddress.area}
+                  value={(guestDetails.temporaryAddress || {}).area}
                 />
               </Form.Group>
               <Form.Group
@@ -753,7 +777,7 @@ const GuestInformation = () => {
                   type="text"
                   placeholder="City/ Town"
                   readOnly
-                  value={guestDetails.permanentAddress.city}
+                  value={(guestDetails.temporaryAddress || {}).city}
                 />
               </Form.Group>
             </div>
@@ -771,7 +795,7 @@ const GuestInformation = () => {
                   type="number"
                   placeholder="Pincode"
                   readOnly
-                  value={guestDetails.permanentAddress.pincode}
+                  value={(guestDetails.temporaryAddress || {}).pincode}
                 />
               </Form.Group>
               <Form.Group
@@ -787,7 +811,7 @@ const GuestInformation = () => {
                   type="text"
                   placeholder="District"
                   readOnly
-                  value={guestDetails.permanentAddress.district}
+                  value={(guestDetails.temporaryAddress || {}).district}
                 />
               </Form.Group>
               <Form.Group
@@ -803,7 +827,7 @@ const GuestInformation = () => {
                   type="text"
                   placeholder="State"
                   readOnly
-                  value={guestDetails.permanentAddress.state}
+                  value={(guestDetails.temporaryAddress || {}).state}
                 />
               </Form.Group>
             </div>
@@ -1459,6 +1483,7 @@ const GuestInformation = () => {
         </div>
 
         {/* // -------------------------------------------------- Submit Button -------------------------------------------------------------------------- */}
+        {actionError && <Message variant="danger">{actionError}</Message>}
         <div
           style={{
             display: "flex",
@@ -1474,7 +1499,7 @@ const GuestInformation = () => {
           >
             Revert
           </Button>
-          <Button variant="primary" type="submit" onClick={handleGuestApprove}>
+          <Button variant="primary" type="submit" onClick={() => setConfirmApprove(true)}>
             Approve
           </Button>
         </div>

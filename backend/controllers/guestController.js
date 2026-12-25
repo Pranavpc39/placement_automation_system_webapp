@@ -1,4 +1,5 @@
 // AsyncHandler handles express async code without need to use the try catch method
+import { requireSelfOrAdmin } from "../utils/access.js";
 import asyncHandler from "express-async-handler";
 import Guest from "../models/guestModel.js";
 import Student from "../models/studentModels/studentModel.js";
@@ -33,9 +34,14 @@ const loginGuest = asyncHandler(async (req, res) => {
 */
 const registerGuest = asyncHandler(async (req, res) => {
   const { collegeRegistrationNumber, email, password } = req.body;
-  const userExists = await Student.findOne({
-    $or: [{ email }, { collegeRegistrationNumber }],
-  });
+  if (!email || !password || !collegeRegistrationNumber) {
+    res.status(400);
+    throw new Error("Enter your email, password and college registration number");
+  }
+  // Taken by an approved student, or by someone still waiting for approval
+  const sameUser = { $or: [{ email }, { collegeRegistrationNumber }] };
+  const userExists =
+    (await Student.findOne(sameUser)) || (await Guest.findOne(sameUser));
 
   if (userExists) {
     res.status(400);
@@ -64,6 +70,7 @@ const registerGuest = asyncHandler(async (req, res) => {
 */
 const getGuest = asyncHandler(async (req, res) => {
   const guestId = req.params.id;
+  requireSelfOrAdmin(req, res, guestId);
   const guest = await Guest.findById(guestId).select("-password");
   if (guest) {
     return res.status(200).json(guest);
@@ -78,12 +85,17 @@ const getGuest = asyncHandler(async (req, res) => {
 @route:     PATCH /api/guests/:id
 @access:    Private
 */
+// Set by sign-up or by the placement office, never by the details form
+const LOCKED_GUEST_FIELDS = ["_id", "email", "password", "collegeRegistrationNumber", "reverted", "feedback", "createdAt", "updatedAt"];
+
 const updateGuest = asyncHandler(async (req, res) => {
   const guestId = req.params.id;
-  const guestToBeUpdated = req.body;
+  requireSelfOrAdmin(req, res, guestId);
+  const guestToBeUpdated = { ...req.body };
+  LOCKED_GUEST_FIELDS.forEach((field) => delete guestToBeUpdated[field]);
   guestToBeUpdated.reverted = false;
   guestToBeUpdated.feedback = "";
-  const guest = await Guest.findByIdAndUpdate(guestId, guestToBeUpdated);
+  const guest = await Guest.findByIdAndUpdate(guestId, guestToBeUpdated, { runValidators: true });
   if (guest) {
     return res.sendStatus(200);
   }
@@ -97,6 +109,7 @@ const updateGuest = asyncHandler(async (req, res) => {
 */
 const deleteGuest = asyncHandler(async (req, res) => {
   const guestId = req.params.id;
+  requireSelfOrAdmin(req, res, guestId);
   const success = await Guest.findByIdAndDelete(guestId);
 
   if (success) {

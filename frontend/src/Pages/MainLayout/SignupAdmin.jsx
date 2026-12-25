@@ -1,42 +1,29 @@
-import React, { Component } from 'react'
-import Button from 'react-bootstrap/Button';
-import Form from 'react-bootstrap/Form';
-import SignupImage from '../../assets/signup-admin.svg'
-import {Link} from 'react-router-dom';
+import React from "react";
+import { Link } from "react-router-dom";
+import SignupImage from "../../assets/signup-admin.svg";
+import AuthLayout from "./AuthLayout";
 
-export default class SignupAdmin extends Component {
-  render() {
-    return (
-      <div>
-        <div style={{display:'flex',padding:'10px',marginTop:'100px',justifyContent:'space-around'}}>
-          <div style={{padding:'20px'}} className="shadow p-3 mb-5 bg-white rounded">
-          <Form style={{padding:'20px'}}>
-              <Form.Group className="mb-3" style={{width:'500px'}} controlId="formBasicName">
-                  <Form.Label>Name</Form.Label>
-                  <Form.Control type="text" placeholder="Enter your full name" />
-              </Form.Group>
-              <Form.Group className="mb-3" controlId="formBasicEmail">
-                  <Form.Label>Email address</Form.Label>
-                  <Form.Control type="email" placeholder="Enter email" />
-              </Form.Group>
-
-              <Form.Group className="mb-3" controlId="formBasicPassword">
-                  <Form.Label>Password</Form.Label>
-                  <Form.Control type="password" placeholder="Password" />
-              </Form.Group>
-              <b>Already user ? <Link style={{color:'#E9A630'}} to='/student-login'>Login</Link></b>
-              <br/>
-              <Button variant="primary" style={{backgroundColor:'#E9A630',marginTop:'20px',border:'none'}} type="submit">
-                <Link style={{textDecoration:'none',color:'white'}} to='/admin'>Sign up</Link>
-              </Button>
-          </Form>
-          </div>
-          <div className="right-section">
-              <img alt="Signup" src={SignupImage} style={{height:'400px',width:'500px',}}/>
-          </div>
-        </div>
-      </div>
-      
-    )
-  }
+// Only a signed-in admin can add another admin (on the Admins page), so that
+// nobody can make themself an admin; this page explains how to get access
+export default function SignupAdmin() {
+  return (
+    <AuthLayout
+      forAdmin
+      title="Admin accounts"
+      intro="For safety, you can't sign up as an admin yourself."
+      image={SignupImage}
+    >
+      <ol className="auth-steps">
+        <li>Ask an admin in the placement office to add you on their Admins page.</li>
+        <li>They will give you the email and password to use.</li>
+        <li>Then log in on the admin login page.</li>
+      </ol>
+      <Link className="btn-main" to="/admin-login">
+        Go to admin login
+      </Link>
+      <p className="auth-switch">
+        Student? <Link to="/student-signup">Create a student account</Link>
+      </p>
+    </AuthLayout>
+  );
 }

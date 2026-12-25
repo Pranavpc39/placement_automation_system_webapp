@@ -4,14 +4,16 @@ import Admin from "../models/adminModel.js";
 
 const protect = asyncHandler(async (req, res, next) => {
   //   const token = req.header("Authorization").replace("Bearer ", "");
-  const token = req.header("Authorization").substring(7);
+  const authHeader = req.header("Authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.substring(7) : null;
   if (token) {
     try {
       const jwtPayload = jwt.verify(token, process.env.JWT_SECRET);
 
       // select method removes the password field from the user
-      const admin = await Admin.findById(jwtPayload.id);
+      const admin = await Admin.findById(jwtPayload.id).select("-password");
       if (admin) {
+        req.admin = admin;
         next();
       } else {
         res.status(401);

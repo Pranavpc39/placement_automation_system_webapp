@@ -1,439 +1,313 @@
-import React, { useState,useRef } from "react";
-import FullCalendar from '@fullcalendar/react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
-import { INITIAL_EVENTS, createEventId } from "../../utils/events";
-import { formatDate } from '@fullcalendar/core'
-import "./Calendar.css";
-import Modal from 'react-bootstrap/Modal';
-import Form from "react-bootstrap/Form";
-import { Button } from 'react-bootstrap';
-import { useSelector } from "react-redux";
-import axios from 'axios';
+import Modal from "react-bootstrap/Modal";
 import moment from "moment";
-import getHostName from "../../config/getHostName";
+import useApi from "../../utils/useApi";
+import EventDialog from "../../Components/EventDialog";
+import "./AdminForms.css";
+import "./Schedule.css";
 
+const PLUGINS = [dayGridPlugin, timeGridPlugin, interactionPlugin];
+const TOOLBAR = {
+  left: "prev,next today",
+  center: "title",
+  right: "dayGridMonth,timeGridWeek,timeGridDay",
+};
+const BUTTONS = { today: "Today", month: "Month", week: "Week", day: "Day" };
+const VIEWS = {
+  timeGrid: { dayHeaderContent: ({ date }) => moment(date).format("ddd D MMM") },
+};
+const DATE = "YYYY-MM-DD";
+const TIME = "HH:mm";
+const UPCOMING_SHOWN = 6;
 
-export default function Calendar() {
-
-  const [weekendsVisible, setWeekendsVisible] = useState(true);
-  const [currentEvents, setCurrentEvents] = useState([]);
-  const [showModal,setShowModal] = useState(false);
-  const [modalTitle,setModalTitle] = useState('');
-  const [selectInfo,setSelectInfo] = useState(null);
-  const calendarRef = useRef(null);
-  const [events,setEvents] = useState([]);
-
-  const userLogin = useSelector((state) => state.userLogin);
-  const { token: adminToken } = userLogin.user;
-
-  const config = {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${adminToken}`,
-    },
+const toEvent = ({ _id, title, start, end }) => ({
+  id: _id,
+  title: title || "(no title)",
+  start,
+  end,
+  allDay: !String(start).includes("T"),
+  extendedProps: { saved: true },
+});
+// A saved event as the event form fills it in
+const toDraft = (event) => {
+  const start = moment(event.start);
+  const last = lastMoment(event);
+  return {
+    id: event.id,
+    title: event.title,
+    allDay: event.allDay,
+    startDate: start.format(DATE),
+    startTime: event.allDay ? "10:00" : start.format(TIME),
+    endDate: last.format(DATE),
+    endTime: event.allDay ? "11:00" : last.format(TIME),
   };
+};
+const toVisit = (job) => ({
+  id: `visit-${job._id}`,
+  title: `${job.company?.name || "Company"}: ${job.jobRole}`,
+  start: moment(job.testDay).format(DATE),
+  allDay: true,
+  classNames: "is-visit",
+  editable: false,
+  extendedProps: { jobId: job._id },
+});
 
-  const handleModalOpen = ()=>{
-    setShowModal(true);
+// The end of an all-day event is the day after its last day
+const lastMoment = ({ start, end, allDay }) => {
+  if (!end) return moment(start).endOf("day");
+  return allDay ? moment(end).subtract(1, "day").endOf("day") : moment(end);
+};
+
+const describeTime = (event) => {
+  const start = moment(event.start);
+  const last = lastMoment(event);
+  const oneDay = start.isSame(last, "day");
+  if (event.allDay) {
+    return oneDay ? "All day" : `Until ${last.format("D MMMM")}`;
   }
+  return `${start.format("h:mm A")} to ${last.format(oneDay ? "h:mm A" : "D MMMM, h:mm A")}`;
+};
 
-  const handleModalClose = ()=>{
-    setShowModal(false);
-  }
+const defaultDates = () => {
+  const today = moment().format(DATE);
+  return { allDay: true, startDate: today, startTime: "10:00", endDate: today, endTime: "11:00" };
+};
 
-  const handleWeekendsToggle = ()=>{
-    setWeekendsVisible(!weekendsVisible)
-  }
+// Students see the same calendar without adding events (canAdd false)
+export default function Calendar({ canAdd = true }) {
+  const api = useApi();
+  const navigate = useNavigate();
+  const calendar = useRef(null);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [draft, setDraft] = useState(null);
+  const [opened, setOpened] = useState(null);
 
-  const onEventAdded = async(event) =>{
-    let calendarApi = calendarRef.current.getApi();
-    calendarApi.addEvent({
-        title:modalTitle,
-        start:selectInfo.startStr,
-        end:selectInfo.endStr,
-    });
-    console.log({
-      title:modalTitle,
-      start:selectInfo.startStr,
-      end:selectInfo.endStr,
-  });
-    const {returnData} = await axios.post(
-      getHostName() + "/api/calendar",
-      {
-        title:modalTitle,
-        start:selectInfo.startStr,
-        end:selectInfo.endStr,
-    },
-      config
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const [saved, jobs] = await Promise.all([api.get("/api/calendar"), api.get("/api/jobs")]);
+      setEvents([
+        ...saved.data.map(toEvent),
+        ...jobs.data.filter(({ testDay }) => testDay).map(toVisit),
+      ]);
+    } catch (err) {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [api]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const upcoming = useMemo(
+    () =>
+      events
+        .filter((event) => lastMoment(event).isSameOrAfter(moment()))
+        .sort((a, b) => moment(a.start) - moment(b.start)),
+    [events]
   );
-  setShowModal(false);
-  return returnData;
-  }
 
-  const options = {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-    timeZoneName: 'short',
+  // Admins go to the job's applications or edit the event; students see the
+  // details, and a visit links to the job list
+  const [moveError, setMoveError] = useState("");
+  const open = (event) => {
+    if (canAdd && event.extendedProps?.jobId) {
+      navigate(`/admin/jobapplications/${event.extendedProps.jobId}`);
+    } else if (canAdd && event.extendedProps?.saved) {
+      setDraft(toDraft(event));
+    } else {
+      setOpened(event);
+    }
   };
 
-  const handleDateSet = async (data) =>{    
+  const openDraft = ({ start, end, allDay }) => {
+    const last = allDay ? moment(end).subtract(1, "day") : moment(end);
+    setDraft({
+      ...defaultDates(),
+      allDay,
+      startDate: moment(start).format(DATE),
+      endDate: last.format(DATE),
+      ...(!allDay && { startTime: moment(start).format(TIME), endTime: last.format(TIME) }),
+    });
+  };
 
-    axios
-    .get(getHostName() + "/api/calendar", config)
-    .then((res) => {
-        // const tempevents = res.data.map((event) => {
-        //   return {
-        //     ...event,
-        //     start: new Date(event.start).toLocaleString('en-us',options),
-        //     end: new Date(event.end).toLocaleString('en-us',options)
-        //   }
-        // })
-        // console.log("get req : ",tempevents);
-        setEvents(res.data)
-    })
-    .catch((err) => {
-        if (err.response.status === 401) {
-        console.log(err.response);
-        } else {
-        console.error(err);
-        }
-    });     
-  }
+  const save = async (event) => {
+    if (draft.id) await api.patch(`/api/calendar/${draft.id}`, event);
+    else await api.post("/api/calendar", event);
+    setDraft(null);
+    calendar.current?.getApi().gotoDate(event.start);
+    await load();
+  };
 
-  const handleEventAdd = async (data) =>{
-    console.log("data : ",data);
-    let startTime = data.event._instance.range.start.toISOString();
-    let endTime = data.event._instance.range.end.toISOString();
+  const remove = async () => {
+    await api.delete(`/api/calendar/${draft.id}`);
+    setDraft(null);
+    await load();
+  };
 
-   
-
-    const calendarData = {
-        title:modalTitle,
-        start:data.event._instance.range.start,
-        end:data.event._instance.range.end,
+  // Dragging an event to another day or time, or stretching it, saves it
+  const moved = async ({ event, revert }) => {
+    setMoveError("");
+    const start = event.allDay ? event.startStr.slice(0, 10) : moment(event.start).format();
+    const end = event.end
+      ? event.allDay
+        ? event.endStr.slice(0, 10)
+        : moment(event.end).format()
+      : event.allDay
+      ? moment(event.start).add(1, "day").format(DATE)
+      : moment(event.start).add(1, "hour").format();
+    try {
+      await api.patch(`/api/calendar/${event.id}`, { title: event.title, start, end });
+      await load();
+    } catch (err) {
+      revert();
+      setMoveError(`Could not move "${event.title}". It is back where it was.`);
     }
-    console.log("calendarData ",calendarData);  
-    const {returnData} = await axios.post(
-        getHostName() + "/api/calendar",
-        calendarData,
-        config
-    );
-    return returnData;       
-  }
-
-  const handleDateSelect = () =>{
-    let title = modalTitle;
-    let calendarApi = selectInfo.view.calendar;
-
-    if(title){
-      calendarApi.addEvent({
-        id: createEventId(),
-        title,
-        start: selectInfo.startStr,
-        end: selectInfo.endStr,
-        allDay: selectInfo.allDay
-      });
-    }
-
-    setShowModal(false);
-  }
-
-  const handleEventClick = ()=>{
-    console.log('confirm');
-  }
-
-  const handleEvents = (events)=>{
-    setCurrentEvents(events)
-  }
-
+  };
 
   return (
-    <div className="demo-app">
-      <Modal show={showModal} onHide={handleModalClose}>
-      <Modal.Header closeButton>
-        <Modal.Title>New Event</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <Form>
-          <Form.Group controlId="formEventTitle">
-            <Form.Label>Event Title</Form.Label>
-            <Form.Control
-              type="text"
-              placeholder="Enter event title"
-              value={modalTitle}
-              onChange={(e) => setModalTitle(e.target.value)}
-            />
-          </Form.Group>
-        </Form>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button variant="secondary" onClick={handleModalClose}>
-          Close
-        </Button>
-        <Button variant="primary" style={{backgroundColor:'#E9A630'}} onClick={onEventAdded}>
-          Save Changes
-        </Button>
-      </Modal.Footer>
-    </Modal>
-      <div className="admin-calendar" style={{marginTop:'50px',padding:'20px'}}>
-        <FullCalendar
-          className="admin"
-          ref = {calendarRef}
-          events={events}
-          plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-          headerToolbar={{
-            left: "prev,next today",
-            center: "title",
-            right: "dayGridMonth,timeGridWeek,timeGridDay"
-          }}
-          initialView="dayGridMonth"
-          editable={true}
-          selectable={true}
-          selectMirror={true}
-          dayMaxEvents={true}
-          weekends={weekendsVisible}
-           // alternatively, use the `events` setting to fetch from a feed
-          select={(selectInfo)=> {setShowModal(true); setSelectInfo(selectInfo)}}
-          // eventAdd={handleEventAdd}
-          datesSet={(date)=>handleDateSet(date)}
-          // timeZone="local"
-          // eventContent={renderEventContent} // custom render function
-          // eventClick={handleEventClick}
-          // eventsSet={handleEvents} // called after events are initialized/added/changed/removed
-          /* you can update a remote database when these fire:
-          eventAdd={function(){}}
-          eventChange={function(){}}
-          eventRemove={function(){}}
-          */
-        />
+    <div className={canAdd ? "form-page schedule can-add" : "form-page schedule"}>
+      <div className="schedule-title">
+        <h1>Schedule</h1>
+        {canAdd && (
+          <button type="button" className="btn-main" onClick={() => setDraft(defaultDates())}>
+            Add event
+          </button>
+        )}
       </div>
 
+      {failed && (
+        <p className="form-alert" role="alert">
+          Could not load the schedule.{" "}
+          <button type="button" onClick={load}>
+            Try again
+          </button>
+        </p>
+      )}
+
+      {moveError && (
+        <p className="form-alert" role="alert">
+          {moveError}
+        </p>
+      )}
+
+      <div className="schedule-layout">
+        <section className="form-card schedule-calendar" aria-label="Calendar">
+          <FullCalendar
+            ref={calendar}
+            plugins={PLUGINS}
+            headerToolbar={TOOLBAR}
+            buttonText={BUTTONS}
+            views={VIEWS}
+            initialView="dayGridMonth"
+            height={700}
+            events={events}
+            selectable={canAdd}
+            editable={canAdd}
+            eventDrop={moved}
+            eventResize={moved}
+            selectMirror
+            dayMaxEvents
+            nowIndicator
+            scrollTime="08:00:00"
+            select={(selection) => {
+              calendar.current.getApi().unselect();
+              openDraft(selection);
+            }}
+            eventClick={({ event }) => open(events.find(({ id }) => id === event.id))}
+          />
+          <ul className="schedule-key">
+            <li className="is-event">Events</li>
+            <li className="is-visit">{canAdd ? "Company visits, from your jobs" : "Company visits"}</li>
+          </ul>
+          {canAdd && (
+            <p className="schedule-hint">
+              Click a day to add an event. Click an event to change or delete it, or drag it to
+              another day.
+            </p>
+          )}
+        </section>
+
+        <section className="form-card schedule-next">
+          <h2>Coming up</h2>
+          {upcoming.length > 0 ? (
+            <ul>
+              {upcoming.slice(0, UPCOMING_SHOWN).map((event) => (
+                <li key={event.id}>
+                  <button type="button" onClick={() => open(event)}>
+                    <span className={event.classNames ? "date-tile is-visit" : "date-tile"}>
+                      <strong>{moment(event.start).format("D")}</strong>
+                      {moment(event.start).format("MMM")}
+                    </span>
+                    <span className="next-text">
+                      <strong>{event.title}</strong>
+                      {event.classNames ? "Company visit" : describeTime(event)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="schedule-empty">
+              {loading
+                ? "Loading…"
+                : canAdd
+                ? "Nothing is planned yet. Click a day in the calendar to add an event."
+                : "Nothing is planned yet. New events and company visits show here."}
+            </p>
+          )}
+          {upcoming.length > UPCOMING_SHOWN && (
+            <p className="schedule-empty">{upcoming.length - UPCOMING_SHOWN} more in the calendar</p>
+          )}
+        </section>
+      </div>
+
+      {draft && (
+        <EventDialog
+          key={draft.id || "new"}
+          initial={draft}
+          onClose={() => setDraft(null)}
+          onSave={save}
+          onDelete={draft.id ? remove : undefined}
+        />
+      )}
+
+      <Modal
+        show={Boolean(opened)}
+        onHide={() => setOpened(null)}
+        centered
+        className={canAdd ? "adm-dialog" : "adm-dialog theme-student"}
+      >
+        {opened && (
+          <>
+            <Modal.Header closeButton>
+              <Modal.Title className="event-title">{opened.title}</Modal.Title>
+            </Modal.Header>
+            <Modal.Body>
+              <strong>{moment(opened.start).format("dddd, D MMMM YYYY")}</strong>
+              <p className="mb-0">
+                {opened.extendedProps?.jobId ? "Company visit" : describeTime(opened)}
+              </p>
+            </Modal.Body>
+            {opened.extendedProps?.jobId && (
+              <Modal.Footer>
+                <Link className="btn-main" to="/student/companies">
+                  See the job in the Company List
+                </Link>
+              </Modal.Footer>
+            )}
+          </>
+        )}
+      </Modal>
     </div>
-  )
-}
-
-
-// export default class DemoApp extends React.Component {
-//   state = {
-//     weekendsVisible: true,
-//     currentEvents: [],
-//     showModal: false,
-//     modalTitle: '',
-//     selectInfo:null,
-//   };
-
-//   handleModalOpen = () => {
-//     this.setState({ showModal: true });
-//   };
-  
-//   handleModalClose = () => {
-//     this.setState({ showModal: false });
-//   };
-
-//   render() {
-//     return (
-//       <div className="demo-app">
-//         <Modal show={this.state.showModal} onHide={this.handleModalClose}>
-//         <Modal.Header closeButton>
-//           <Modal.Title>New Event</Modal.Title>
-//         </Modal.Header>
-//         <Modal.Body>
-//           <Form>
-//             <Form.Group controlId="formEventTitle">
-//               <Form.Label>Event Title</Form.Label>
-//               <Form.Control
-//                 type="text"
-//                 placeholder="Enter event title"
-//                 value={this.state.modalTitle}
-//                 onChange={(e) => this.setState({ modalTitle: e.target.value })}
-//               />
-//             </Form.Group>
-//           </Form>
-//         </Modal.Body>
-//         <Modal.Footer>
-//           <Button variant="secondary" onClick={this.handleModalClose}>
-//             Close
-//           </Button>
-//           <Button variant="primary" style={{backgroundColor:'#E9A630'}} onClick={this.handleDateSelect}>
-//             Save Changes
-//           </Button>
-//         </Modal.Footer>
-//       </Modal>
-//         <div className="admin-calendar" style={{marginTop:'50px',padding:'20px'}}>
-//           <FullCalendar
-//             className="admin"
-//             plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-//             headerToolbar={{
-//               left: "prev,next today",
-//               center: "title",
-//               right: "dayGridMonth,timeGridWeek,timeGridDay"
-//             }}
-//             initialView="dayGridMonth"
-//             editable={true}
-//             selectable={true}
-//             selectMirror={true}
-//             dayMaxEvents={true}
-//             weekends={this.state.weekendsVisible}
-//             initialEvents={INITIAL_EVENTS} // alternatively, use the `events` setting to fetch from a feed
-//             select={(selectInfo)=>{this.setState({showModal:true,selectInfo:selectInfo})}}
-//             eventContent={renderEventContent} // custom render function
-//             eventClick={this.handleEventClick}
-//             eventsSet={this.handleEvents} // called after events are initialized/added/changed/removed
-//             /* you can update a remote database when these fire:
-//             eventAdd={function(){}}
-//             eventChange={function(){}}
-//             eventRemove={function(){}}
-//             */
-//           />
-//         </div>
-
-//       </div>
-//     );
-//   }
-
-//   // MyModal(props) {
-//   //   return (
-//   //     <Modal show={props.show} fullscreen={false} onHide={() => props.handleHide()}>
-//   //       <Modal.Header closeButton>
-//   //         <Modal.Title>Add the card</Modal.Title>
-//   //       </Modal.Header>
-//   //       <Modal.Body>
-//   //         <div>
-//   //         <Form style={{ padding: "20px", width: "100%" }}>
-//   //           <Form.Group
-//   //             className="mb-3"
-//   //             style={{}}
-//   //             controlId="ControlTitle"
-//   //           >
-//   //             <Form.Label>
-//   //               Title<span style={{ color: "red" }}>*</span>
-//   //             </Form.Label>
-//   //             <Form.Control
-//   //               name="Title"
-//   //               type="text"
-//   //               placeholder="Title"
-//   //             />
-//   //           </Form.Group>
-//   //           <Form.Group
-//   //             className="mb-3"
-//   //             controlId="ControlDescription"
-//   //           >
-//   //             <Form.Label>
-//   //               Description<span style={{ color: "red" }}>*</span>
-//   //             </Form.Label>
-//   //             <textarea
-//   //               className="form-control"
-//   //               rows={5}
-//   //               placeholder="Description"
-//   //             />
-//   //           </Form.Group>
-//   //           <Button  type="submit">
-//   //             Add Card
-//   //           </Button>
-//   //         </Form>
-//   //         </div>
-//   //       </Modal.Body>
-//   //     </Modal>
-//   //   );
-//   // }
-
-//   renderSidebar() {
-//     return (
-//       <div className="demo-app-sidebar">
-//         <div className="demo-app-sidebar-section">
-//           <h2>Instructions</h2>
-//           <ul>
-//             <li>Select dates and you will be prompted to create a new event</li>
-//             <li>Drag, drop, and resize events</li>
-//             <li>Click an event to delete it</li>
-//           </ul>
-//         </div>
-//         <div className="demo-app-sidebar-section">
-//           <label>
-//             <input
-//               type="checkbox"
-//               checked={this.state.weekendsVisible}
-//               onChange={this.handleWeekendsToggle}
-//             ></input>
-//             toggle weekends
-//           </label>
-//         </div>
-//         <div className="demo-app-sidebar-section">
-//           <h2>All Events ({this.state.currentEvents.length})</h2>
-//           <ul>{this.state.currentEvents.map(renderSidebarEvent)}</ul>
-//         </div>
-//       </div>
-//     );
-//   }
-
-  
-
-//   handleWeekendsToggle = () => {
-//     this.setState({
-//       weekendsVisible: !this.state.weekendsVisible
-//     });
-//   };
-
-//   handleDateSelect = (selectInfo) => {
-    
-//     let title = this.state.modalTitle
-//     let calendarApi = this.state.selectInfo.view.calendar;
-
-//     // calendarApi.unselect(); // clear date selection
-
-//     if (title) {
-//       calendarApi.addEvent({
-//         id: createEventId(),
-//         title,
-//         start: this.state.selectInfo.startStr,
-//         end: this.state.selectInfo.endStr,
-//         allDay: this.state.selectInfo.allDay
-//       });
-//     }
-//     this.setState({showModal:false})
-//     console.log(this.state)
-//   };
-
-//   handleEventClick = (clickInfo) => {
-//     console.log('confirm')
-//   };
-
-//   handleEvents = (events) => {
-//     console.log(events);
-//     this.setState({
-//       currentEvents: events
-//     });
-//   };
-// }
-
-function renderEventContent(eventInfo) {
-  return (
-    <>
-      <b>{eventInfo.timeText}</b>
-      <i>{eventInfo.event.title}</i>
-    </>
-  );
-}
-
-
-function renderSidebarEvent(event) {
-  return (
-    <li key={event.id}>
-      <b>
-        {formatDate(event.start, {
-          year: "numeric",
-          month: "short",
-          day: "numeric"
-        })}
-      </b>
-      <i>{event.title}</i>
-    </li>
   );
 }

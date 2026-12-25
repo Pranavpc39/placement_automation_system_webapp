@@ -1,42 +1,76 @@
-import React from 'react'
-import KanbanCard from './KanbanCard'
-import KanbanIssueHeader from './KanbanIssueHeader'
+import React, { useState } from "react";
+import KanbanCard from "./KanbanCard";
 
-export default function KanbanColumn(props) {
+export default function KanbanColumn({
+  column,
+  queries,
+  draggedId,
+  canDrop,
+  onDragStart,
+  onDragEnd,
+  onDrop,
+  onOpen,
+  onMove,
+}) {
+  const [isOver, setIsOver] = useState(false);
 
+  // The whole column accepts drops, so an empty column works too.
+  // Both dragenter and dragover must be accepted, or a quick drop is refused.
+  const acceptDrag = (event) => {
+    if (!canDrop) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setIsOver(true);
+  };
+  const handleDragLeave = (event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setIsOver(false);
+  };
+  const handleDrop = (event) => {
+    event.preventDefault();
+    setIsOver(false);
+    onDrop();
+  };
 
+  const className = [
+    "board-column",
+    `tone-${column.tone}`,
+    canDrop && "can-drop",
+    canDrop && isOver && "is-over",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div style={{ width: '30%', borderRadius: '10px', marginRight: '10px', border: '1px', borderStyle: 'solid', borderColor: 'rgb(200, 200, 200)' }}>
-        <KanbanIssueHeader index={props.index} addCard={props.addCard} columnName={props.board.title} numberOfTasks={props.board.cards.length} />
-        <style>
-            {`
-            ::-webkit-scrollbar {
-                width: 8px;
-            }
-
-            ::-webkit-scrollbar-track {
-                background-color: #EBF0FE;
-            }
-
-            ::-webkit-scrollbar-thumb {
-                background-color: #d9dbe0;
-                border-radius: 10px;
-            }
-
-            ::-webkit-scrollbar-thumb:hover {
-                background-color: #b7b9bc;
-            }
-            `}
-        </style>
-        <div style={{ maxHeight: '500px', overflowY: 'auto', padding: '5px', display: 'flex', flexDirection: 'column', flex: '1' }}>
-            {
-            props.board.cards.map((card) => (
-                <KanbanCard key={card.id} setBoard={props.setBoard} board={props.board} card={card} boardId={props.board.id} columnColor={props.board.columnColor} handleDragEnter={props.handleDragEnter} handleDragEnd={props.handleDragEnd} />
-                // <div>Hi</div>
-            ))
-            }
-        </div>
+    <div
+      className={className}
+      onDragEnter={acceptDrag}
+      onDragOver={acceptDrag}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      <header>
+        <h3>{column.title}</h3>
+        <span className="board-count">{queries.length}</span>
+        <p>{column.hint}</p>
+      </header>
+      <div className="board-cards">
+        {canDrop && <div className="board-drop">Drop here to move to {column.title}</div>}
+        {queries.map((query) => (
+          <KanbanCard
+            key={query._id}
+            query={query}
+            next={column.next}
+            isDragged={query._id === draggedId}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            onOpen={onOpen}
+            onMove={onMove}
+          />
+        ))}
+        {queries.length === 0 && !canDrop && (
+          <p className="board-empty">No tickets here. Drag one in from another column.</p>
+        )}
+      </div>
     </div>
-  )
+  );
 }

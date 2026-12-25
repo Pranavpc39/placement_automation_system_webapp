@@ -82,9 +82,12 @@ export function registerGuestsAction(guestLoginData) {
       const guestData = { userType: USER_TYPES.GUEST, token: data.token };
       dispatch(registerGuestSuccess(guestData));
       localStorage.setItem("userLogin", JSON.stringify(guestData));
+      return {};
     } catch (err) {
-      console.log(err);
-      dispatch(registerGuestFail(err));
+      // Returned so the sign-up page can say what went wrong
+      const result = { status: err.response?.status, message: err.response?.data?.message };
+      dispatch(registerGuestFail(result.message || err.message));
+      return { error: result };
     }
   };
 }
@@ -191,6 +194,50 @@ export function loginAdminAction(adminLoginData) {
       console.log(err);
       dispatch(loginAdminFail(err.message));
     }
+  };
+}
+
+// Tries student, then guest, then admin login one after another and stops at
+// the first success. Firing all three at once let a late failure overwrite a
+// successful login and wipe the user from the store.
+export function loginAnyAction(loginData) {
+  return async function loginAnyActionThunk(dispatch) {
+    dispatch(setStatus(STATUSES.LOADING));
+    const config = { headers: { "Content-Type": "application/json" } };
+    const backendHostName = getHostName();
+    const attempts = [
+      {
+        path: "/api/students/login",
+        toPayload: (data) => ({ userType: USER_TYPES.STUDENT, token: data.token, student: data.student }),
+        success: loginStudentSuccess,
+      },
+      {
+        path: "/api/guests/login",
+        toPayload: (data) => ({ userType: USER_TYPES.GUEST, token: data.token, guest: data.guest }),
+        success: loginGuestSuccess,
+      },
+      {
+        path: "/api/admin/login",
+        toPayload: (data) => ({ userType: USER_TYPES.ADMIN, token: data.token }),
+        success: loginAdminSuccess,
+      },
+    ];
+    let lastError;
+    for (const attempt of attempts) {
+      try {
+        const { data } = await axios.post(backendHostName + attempt.path, loginData, config);
+        const payload = attempt.toPayload(data);
+        dispatch(attempt.success(payload));
+        localStorage.setItem(
+          "userLogin",
+          JSON.stringify({ userType: payload.userType, token: payload.token })
+        );
+        return;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    dispatch(loginStudentFail(lastError ? lastError.message : "Login failed"));
   };
 }
 

@@ -1,0 +1,67 @@
+.public-nav {
+  background: var(--adm-dark);
+}
+.public-nav nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1160px;
+  min-height: 68px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.public-logo {
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+}
+.public-logo:hover {
+  color: var(--adm-brand-on-dark);
+}
+.public-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.public-nav-text {
+  color: var(--adm-dark-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.public-nav-button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.public-nav-text:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+.public-nav .btn-main,
+.pas-public .btn-main {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--adm-brand);
+  border-radius: 8px;
+  background: var(--adm-brand);
+  color: var(--adm-on-brand);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pas-public .btn-main:hover {
+  border-color: var(--adm-brand-hover);
+  background: var(--adm-brand-hover);
+  color: var(--adm-on-brand);
+}
+.pas-public a:focus-visible,
+.pas-public button:focus-visible {
+  outline: 2px solid var(--adm-brand-on-dark);
+  outline-offset: 2px;
+}
