@@ -82,6 +82,10 @@ const studentSchema = mongoose.Schema(
     },
     internalResumeFolderPath: {
       type: String
+    },
+    // Where the profile photo is kept, e.g. uploads/profilePhoto/<id>_photo.jpg
+    profilePhotoPath: {
+      type: String
     }
   },
   { toObject: { virtuals: true }, toJSON: { virtuals: true }, timestamps: true }

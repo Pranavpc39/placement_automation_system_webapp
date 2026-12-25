@@ -16,7 +16,7 @@ import convertGuestToStudent from "../utils/convertGuestToStudent.js";
 */
 const loginAdmin = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const admin = await Admin.findOne({ email });
+  const admin = await Admin.findOne({ email: String(email || "").trim().toLowerCase() });
 
   if (admin) {
     const passwordMatched = admin.matchPassword(password);
@@ -97,6 +97,15 @@ const approveIndividualGuest = asyncHandler(async (req, res) => {
     guest
   );
 
+  // Fields the student records name differently from the new-student form
+  for (const key of ["permanentAddress", "temporaryAddress"]) {
+    const address = guest[key];
+    if (address && address.flatNumber) {
+      studentAddressDoc[key] = { ...(studentAddressDoc[key] || {}), flatNo: address.flatNumber };
+    }
+  }
+  if (guest.panNumber) studentPersonalDoc.pancardNumber = guest.panNumber;
+
   const student = await Student.create(studentDoc);
   // Assigning the user of that details
   studentAddressDoc.owner = student._id;
@@ -137,3 +146,59 @@ export {
   approveIndividualGuest,
   revertIndividualGuest,
 };
+
+/*
+@desc:      List, add and remove admins. Only a signed-in admin can do this, so
+            nobody can make themself an admin from the sign-up page
+@route:     GET/POST /api/admin/admins, DELETE /api/admin/admins/:id
+@access:    Admin
+*/
+const adminSummary = ({ _id, name, email, createdAt }) => ({ _id, name, email, createdAt });
+
+const getAdmins = asyncHandler(async (req, res) => {
+  const admins = await Admin.find().sort({ createdAt: 1 });
+  res.status(200).json(admins.map(adminSummary));
+});
+
+const createAdmin = asyncHandler(async (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
+  if (!name) {
+    res.status(400);
+    throw new Error("Enter the new admin's name");
+  }
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    res.status(400);
+    throw new Error("Enter a valid email address");
+  }
+  if (password.length < 8) {
+    res.status(400);
+    throw new Error("The password must be at least 8 characters");
+  }
+  if (await Admin.findOne({ email })) {
+    res.status(400);
+    throw new Error("An admin with this email already exists");
+  }
+  const admin = await Admin.create({ name, email, password });
+  res.status(201).json(adminSummary(admin));
+});
+
+const deleteAdmin = asyncHandler(async (req, res) => {
+  if (String(req.admin._id) === String(req.params.id)) {
+    res.status(400);
+    throw new Error("You can't remove your own admin account");
+  }
+  if ((await Admin.countDocuments()) <= 1) {
+    res.status(400);
+    throw new Error("There must always be at least one admin");
+  }
+  const removed = await Admin.findByIdAndDelete(req.params.id);
+  if (!removed) {
+    res.status(404);
+    throw new Error("Admin not found");
+  }
+  res.sendStatus(204);
+});
+
+export { getAdmins, createAdmin, deleteAdmin };

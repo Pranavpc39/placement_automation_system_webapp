@@ -13,12 +13,14 @@ const protect = asyncHandler(async (req, res, next) => {
       const jwtPayload = jwt.verify(token, process.env.JWT_SECRET);
 
       // Check if the id in payload does actually exists in collection
-      const isGuest = await Guest.findById(jwtPayload.id);
+      const isGuest = await Guest.findById(jwtPayload.id).select("-password");
 
       // If the token is of admin we need to allow him to pass as admin has all the privileges
-      const isAdmin = await Admin.findById(jwtPayload.id);
+      const isAdmin = await Admin.findById(jwtPayload.id).select("-password");
 
       if (isGuest || isAdmin) {
+        if (isGuest) req.guest = isGuest;
+        else req.admin = isAdmin;
         next();
       } else {
         res.status(401);

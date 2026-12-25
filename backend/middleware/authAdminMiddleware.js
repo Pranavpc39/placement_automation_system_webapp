@@ -11,8 +11,9 @@ const protect = asyncHandler(async (req, res, next) => {
       const jwtPayload = jwt.verify(token, process.env.JWT_SECRET);
 
       // select method removes the password field from the user
-      const admin = await Admin.findById(jwtPayload.id);
+      const admin = await Admin.findById(jwtPayload.id).select("-password");
       if (admin) {
+        req.admin = admin;
         next();
       } else {
         res.status(401);

@@ -1,11 +1,16 @@
 // AsyncHandler handles express async code without need to use the try catch method
+import { requireSelfOrAdmin, actingStudentId } from "../utils/access.js";
 import asyncHandler from "express-async-handler";
 import path from 'path'
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import Student from "../models/studentModels/studentModel.js";
 import generateToken from "../utils/generateToken.js";
 import JobApplication from "../models/jobApplicationModel.js";
 import Job from "../models/jobModel.js";
+import StudentPersonalDetails from "../models/studentModels/studentPersonalDetails.js";
+import StudentAddressDetails from "../models/studentModels/studentAddressDetails.js";
+import StudentAcademicDetails from "../models/studentModels/studentAcademicDetails.js";
 
 /*
 @desc:      Auth the guest and get token
@@ -98,6 +103,7 @@ const createStudent = asyncHandler(async (req, res) => {
 @tested:    Working: 11 Feb 18:25
 */
 const getStudent = asyncHandler(async (req, res) => {
+  requireSelfOrAdmin(req, res, req.params.id);
   const student = await Student.findById(req.params.id).select("-password");
   if (student) {
     await Student.populate(student, { path: "academicDetails" });
@@ -127,6 +133,7 @@ const getStudent = asyncHandler(async (req, res) => {
 @tested:    Working: 11 Feb 18:25
 */
 const getStudentJobApplications = asyncHandler(async (req, res) => {
+  requireSelfOrAdmin(req, res, req.params.id);
   const student = await Student.findById(req.params.id).select("name id");
   if (student) {
     await Student.populate(student, { path: "jobApplications" });
@@ -197,17 +204,17 @@ const getAllStudents = asyncHandler(async (req, res) => {
 @tested:    Working 24 Feb 00:59
 */
 const postResume = asyncHandler(async (req, res) => {
-  console.log(req.body);
-  console.log('req file path', req.file)
-  console.log("*".repeat(33));
+  // A student uploads their own resume; an admin names the student
+  const studentId = actingStudentId(req, req.body.studentId);
+  if (!studentId || !req.file) {
+    res.status(400);
+    throw new Error("Choose a PDF resume to upload");
+  }
   const filePath = req.file.path;
   const replaceFilePath = String.raw`${filePath}`.split('\\').join('/');
-  const address = `http://${
-    process.env.NODE_ENV === "development"
-      ? process.env.DEV_URL
-      : process.env.PROD_URL
-  }:${process.env.PORT}/${replaceFilePath}`;
-  await Student.findByIdAndUpdate(req.body.studentId, {
+  // Resumes are private: this API address sends the file to its owner or an admin
+  const address = `/api/students/${studentId}/resume`;
+  await Student.findByIdAndUpdate(studentId, {
     resume: address,
     internalResumeFolderPath: replaceFilePath
   });
@@ -221,16 +228,123 @@ const postResume = asyncHandler(async (req, res) => {
 @tested:    Working 24 Feb 00:59
 */
 const getResume = asyncHandler(async (req, res) => {
-  console.log("executing get resume");
-  const student = await Student.findByIdAndUpdate(req.params.id);
-  const resumeFilePath = student.internalResumeFolderPath
-  const currentFilePath = fileURLToPath(import.meta.url);
-  const currentDirPath = path.dirname(currentFilePath);
-  console.log("dirname", currentDirPath);
-  path.dir
-  const joinedPath = path.join(currentDirPath, resumeFilePath)
-  console.log({resumeFilePath, joinedPath});
-  res.sendFile(resumeFilePath);
+  requireSelfOrAdmin(req, res, req.params.id);
+  const student = await Student.findById(req.params.id);
+  if (!student || !student.internalResumeFolderPath) {
+    res.status(404);
+    throw new Error("No resume uploaded");
+  }
+  // Saved paths are relative to the backend folder, e.g. uploads/resumes/x.pdf
+  const backendDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const resumesDir = path.join(backendDir, "uploads", "resumes");
+  const filePath = path.resolve(backendDir, student.internalResumeFolderPath);
+  if (!filePath.startsWith(resumesDir + path.sep)) {
+    res.status(404);
+    throw new Error("No resume uploaded");
+  }
+  res.sendFile(filePath);
 });
 
-export { loginStudent, createStudent, getStudent, getAllStudents, getStudentJobApplications, postResume, getResume };
+/*
+@desc:      An admin saves changes to an approved student's details
+@route:     PATCH /api/students/:id
+@access:    Admin
+The body has the same shape as the new-student form (see guestModel.js); it
+is split here into the four records a student's details are kept in.
+*/
+const pick = (body, keys) =>
+  Object.fromEntries(keys.filter((key) => body[key] !== undefined).map((key) => [key, body[key]]));
+
+const updateStudent = asyncHandler(async (req, res) => {
+  const owner = req.params.id;
+  const body = req.body || {};
+  const student = await Student.findById(owner);
+  if (!student) {
+    res.status(404);
+    throw new Error("Student does not exist");
+  }
+
+  const toAddress = (place) => {
+    if (!place) return undefined;
+    const { flatNumber, ...rest } = place;
+    return { ...rest, flatNo: flatNumber };
+  };
+  const studentFields = pick(body, ["name", "mobileNumber", "currentYear", "division", "rollNumber", "gender"]);
+  const personalFields = pick(body, ["alternateEmail", "dateOfBirth", "aadharNumber", "prnNumber"]);
+  if (body.panNumber !== undefined) personalFields.pancardNumber = body.panNumber;
+  const addressFields = {};
+  if (body.permanentAddress) addressFields.permanentAddress = toAddress(body.permanentAddress);
+  if (body.temporaryAddress) addressFields.temporaryAddress = toAddress(body.temporaryAddress);
+  const academicFields = pick(body, [
+    "branch", "higherSecondayEducation", "thirdYearCompleted", "tenth", "twelth", "diploma",
+    "firstYear", "secondYear", "thirdYear", "fourthYear",
+  ]);
+
+  const options = { runValidators: true, new: true };
+  try {
+    if (Object.keys(studentFields).length) await Student.findByIdAndUpdate(owner, studentFields, options);
+    if (Object.keys(personalFields).length)
+      await StudentPersonalDetails.findOneAndUpdate({ owner }, personalFields, { ...options, upsert: true });
+    if (Object.keys(addressFields).length)
+      await StudentAddressDetails.findOneAndUpdate({ owner }, addressFields, { ...options, upsert: true });
+    if (Object.keys(academicFields).length)
+      await StudentAcademicDetails.findOneAndUpdate({ owner }, academicFields, options);
+  } catch (err) {
+    res.status(400);
+    if (err.code === 11000) throw new Error("Another student already uses this mobile number");
+    throw new Error(err.message);
+  }
+  return res.sendStatus(204);
+});
+
+/*
+@desc:      Upload a profile photo, and send it back to its student or an admin
+@route:     POST and GET /api/students/:id/photo
+@access:    The student themself, or an admin
+*/
+// Runs before the upload, so nobody can write a photo for someone else
+const canUsePhoto = (req, res, next) => {
+  try {
+    requireSelfOrAdmin(req, res, req.params.id);
+    next();
+  } catch (err) {
+    next(err);
+  }
+};
+
+const backendDir = () => path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const postProfilePhoto = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    res.status(400);
+    throw new Error("Choose a photo to upload");
+  }
+  const student = await Student.findById(req.params.id);
+  if (!student) {
+    res.status(404);
+    throw new Error("Student does not exist");
+  }
+  const savedPath = req.file.path.split("\\").join("/");
+  // A photo of another type replaces the old file
+  if (student.profilePhotoPath && student.profilePhotoPath !== savedPath) {
+    await fs.promises.rm(path.resolve(backendDir(), student.profilePhotoPath), { force: true });
+  }
+  student.profilePhotoPath = savedPath;
+  await student.save({ validateBeforeSave: false });
+  return res.status(201).json({ profilePhoto: true });
+});
+
+const getProfilePhoto = asyncHandler(async (req, res) => {
+  requireSelfOrAdmin(req, res, req.params.id);
+  const student = await Student.findById(req.params.id);
+  const photosDir = path.join(backendDir(), "uploads", "profilePhoto");
+  const filePath = student?.profilePhotoPath && path.resolve(backendDir(), student.profilePhotoPath);
+  if (!filePath || !filePath.startsWith(photosDir + path.sep)) {
+    res.status(404);
+    throw new Error("No profile photo");
+  }
+  res.set("Cache-Control", "private, no-cache");
+  res.sendFile(filePath);
+});
+
+export { canUsePhoto, postProfilePhoto, getProfilePhoto, updateStudent, loginStudent, createStudent, getStudent, getAllStudents, getStudentJobApplications, postResume, getResume };

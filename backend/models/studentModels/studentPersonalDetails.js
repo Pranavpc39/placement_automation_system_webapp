@@ -18,8 +18,9 @@ const studentPersonalDetailsSchema = mongoose.Schema(
     aadharNumber: {
       type: Number,
     },
+    // A PAN has letters, like ABCDE1234F
     pancardNumber: {
-      type: Number,
+      type: String,
     },
     prnNumber: {
       type: String,

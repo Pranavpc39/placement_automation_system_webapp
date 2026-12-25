@@ -1,4 +1,5 @@
 // AsyncHandler handles express async code without need to use the try catch method
+import { actingStudentId } from "../utils/access.js";
 import asyncHandler from "express-async-handler";
 import StudentQuery from "../models/studentQueryModel.js";
 import Student from "../models/studentModels/studentModel.js";
@@ -12,8 +13,10 @@ import Student from "../models/studentModels/studentModel.js";
 const createQuery = asyncHandler(async (req, res) => {
   const title = req.body.title && req.body.title.trim();
   const description = req.body.description && req.body.description.trim();
-  const studentId = req.body.studentId;
+  // Students ask as themselves; an admin may ask for a student
+  const studentId = actingStudentId(req, req.body.studentId);
   if(!title || !description) {
+    res.status(400);
     throw new Error("Title and description can not be empty")
   }
   if (studentId) {
@@ -24,14 +27,16 @@ const createQuery = asyncHandler(async (req, res) => {
         description,
         student: studentId,
       };
-      console.log(queryObj);
       const query = await StudentQuery.create(queryObj);
       return res.status(201).send(query);
     }
     else {
+      res.status(400);
       throw new Error(`Student does not exist ${studentId}`)
     }
   }
+  res.status(400);
+  throw new Error("Say which student the question is for");
 });
 
 /*
@@ -42,10 +47,16 @@ const createQuery = asyncHandler(async (req, res) => {
 */
 const getQueries = asyncHandler(async (req, res) => {
   let filter = {};
-  if(req.query.studentId) {
+  if (req.student) {
+    // Students only ever see their own questions
+    filter = { student: req.student._id };
+  } else if (req.query.studentId) {
     filter = { student: req.query.studentId };
   }
-  const queries = await StudentQuery.find(filter).sort({updatedAt: "desc"});
+  let found = StudentQuery.find(filter).sort({updatedAt: "desc"});
+  // Admins see who asked
+  if (req.admin) found = found.populate("student", "name collegeRegistrationNumber email");
+  const queries = await found;
   return res.status(200).json(queries);
 });
 
@@ -55,16 +66,32 @@ const getQueries = asyncHandler(async (req, res) => {
 @access:    Admin
 @tested:    Not tested
 */
+const QUERY_STATUSES = ["Open", "In-progress", "Closed"];
+
+// Admins change a question's progress, its reply, or both
 const updateQueryProgress = asyncHandler(async (req, res) => {
   const queryId = req.params.id;
-  const progressStatus = req.body.progressStatus;
-  const queryDoc = await StudentQuery.findByIdAndUpdate(queryId, {
-    progressStatus: progressStatus,
-  });
-
-  if (queryDoc) {
-    return res.status(200).json(queryDoc);
+  const update = {};
+  if (req.body.progressStatus !== undefined) {
+    if (!QUERY_STATUSES.includes(req.body.progressStatus)) {
+      res.status(400);
+      throw new Error(`Progress must be one of ${QUERY_STATUSES.join(", ")}`);
+    }
+    update.progressStatus = req.body.progressStatus;
   }
+  if (req.body.reply !== undefined) {
+    update.reply = String(req.body.reply).trim();
+  }
+  if (Object.keys(update).length === 0) {
+    res.status(400);
+    throw new Error("Nothing to change");
+  }
+  const queryDoc = await StudentQuery.findByIdAndUpdate(queryId, update, { new: true });
+  if (!queryDoc) {
+    res.status(404);
+    throw new Error("Question not found");
+  }
+  return res.status(200).json(queryDoc);
 });
 
 /*
